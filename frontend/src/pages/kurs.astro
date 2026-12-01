@@ -1,0 +1,32 @@
+---
+import PortableText from '../components/PortableText.astro'
+import BaseLayout from '../layouts/BaseLayout.astro'
+import {getDraftModeProps} from '../sanity/lib/draft-mode'
+import {loadQuery} from '../sanity/lib/load-query'
+import {COURSES_QUERY} from '../sanity/lib/queries'
+import type {COURSES_QUERY_RESULT} from '../sanity/sanity.types'
+
+const {data: courses} = await loadQuery<COURSES_QUERY_RESULT>({
+  query: COURSES_QUERY,
+  ...getDraftModeProps(Astro.cookies),
+})
+---
+
+<BaseLayout title="Kurs">
+  <h1>Kurs</h1>
+  {courses.map((course) => (
+    <section id={course.slug}>
+      <h2>{course.title}</h2>
+      <p>{course.duration} · {course.price},-</p>
+      <ul>
+        {course.sessions?.map((session) => (
+          <li>
+            {session.schedule}: {session.start} {session.instructor && `(${session.instructor.name})`}
+            {session.fullyBooked && <strong> Fullbooket</strong>}
+          </li>
+        ))}
+      </ul>
+      <PortableText value={course.body} />
+    </section>
+  ))}
+</BaseLayout>

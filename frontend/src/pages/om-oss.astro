@@ -1,0 +1,25 @@
+---
+import PortableText from '../components/PortableText.astro'
+import BaseLayout from '../layouts/BaseLayout.astro'
+import {getDraftModeProps} from '../sanity/lib/draft-mode'
+import {loadQuery} from '../sanity/lib/load-query'
+import {ABOUT_QUERY} from '../sanity/lib/queries'
+import type {ABOUT_QUERY_RESULT} from '../sanity/sanity.types'
+
+const {data} = await loadQuery<ABOUT_QUERY_RESULT>({query: ABOUT_QUERY, ...getDraftModeProps(Astro.cookies)})
+const {page, employees} = data
+---
+
+<BaseLayout title={page?.heading} seo={page?.seo}>
+  <h1>{page?.heading}</h1>
+  <PortableText value={page?.body} />
+
+  <h2>{page?.staffHeading}</h2>
+  {employees.map((employee) => (
+    <article id={employee.slug}>
+      <h3>{employee.name}</h3>
+      <p>{employee.role}</p>
+      <PortableText value={employee.bio} />
+    </article>
+  ))}
+</BaseLayout>

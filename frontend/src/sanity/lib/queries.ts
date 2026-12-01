@@ -1,0 +1,97 @@
+import {defineQuery} from 'groq'
+
+/**
+ * All GROQ queries live here so TypeGen can generate result types for them.
+ * Run `pnpm typegen` from the repo root after changing a query or the schema.
+ */
+
+const imageFields = /* groq */ `
+  ...,
+  asset->{_id, url, metadata {lqip, dimensions}}
+`
+
+const seoFields = /* groq */ `
+  seo {title, description, image {${imageFields}}}
+`
+
+export const SETTINGS_QUERY = defineQuery(`
+  *[_type == "siteSettings" && _id == "siteSettings"][0] {
+    title,
+    description,
+    phone,
+    email,
+    address,
+    mapsUrl,
+    bookingLinks[] {_key, label, url},
+    facebookUrl,
+    instagramUrl,
+    defaultShareImage {${imageFields}}
+  }
+`)
+
+export const HOME_QUERY = defineQuery(`{
+  "page": *[_type == "homePage" && _id == "homePage"][0] {
+    hero {heading, text, image {${imageFields}}},
+    highlight {heading, text, image {${imageFields}}},
+    closingText,
+    ${seoFields}
+  },
+  "treatmentsIntro": *[_type == "treatmentsPage" && _id == "treatmentsPage"][0] {introHeading, intro},
+  "treatments": *[_type == "treatment" && visible != false] | order(sortOrder asc) {
+    _id, name, "slug": slug.current, summary
+  },
+  "about": *[_type == "aboutPage" && _id == "aboutPage"][0] {heading, summary},
+  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {
+    _id, name, role, image {${imageFields}}
+  }
+}`)
+
+export const ABOUT_QUERY = defineQuery(`{
+  "page": *[_type == "aboutPage" && _id == "aboutPage"][0] {
+    heading, summary, body, staffHeading, image {${imageFields}}, ${seoFields}
+  },
+  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {
+    _id, name, "slug": slug.current, role, bio, phone, email, bookingUrl, image {${imageFields}}
+  }
+}`)
+
+export const TREATMENTS_QUERY = defineQuery(`{
+  "page": *[_type == "treatmentsPage" && _id == "treatmentsPage"][0] {
+    heading, introHeading, intro, ${seoFields}
+  },
+  "treatments": *[_type == "treatment" && visible != false] | order(sortOrder asc) {
+    _id, name, "slug": slug.current, summary, body,
+    practitioners[]->{_id, name, role}
+  }
+}`)
+
+export const PRICES_QUERY = defineQuery(`
+  *[_type == "priceList" && _id == "priceList"][0] {
+    heading,
+    groups[] {_key, title, items[] {_key, label, price, note}},
+    footnote,
+    ${seoFields}
+  }
+`)
+
+export const COURSES_QUERY = defineQuery(`
+  *[_type == "course" && visible != false] | order(sortOrder asc) {
+    _id, title, "slug": slug.current, duration, price, body, signupUrl,
+    sessions[] {_key, schedule, start, fullyBooked, instructor->{_id, name, phone, email}}
+  }
+`)
+
+export const CONTACT_QUERY = defineQuery(`{
+  "page": *[_type == "contactPage" && _id == "contactPage"][0] {
+    heading, intro, showMap, showStaffPhones, ${seoFields}
+  },
+  "employees": *[_type == "employee" && visible != false && defined(phone)] | order(sortOrder asc) {
+    _id, name, role, phone
+  }
+}`)
+
+export const PAGE_QUERY = defineQuery(`
+  *[_type == "page" && slug.current == $slug][0] {
+    _id, title, body, ${seoFields}
+  }
+`)

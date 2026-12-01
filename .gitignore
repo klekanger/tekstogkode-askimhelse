@@ -1,0 +1,17 @@
+node_modules
+dist
+.DS_Store
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Sanity
+.sanity
+studio/schema.json
+studio/migration/.cache
+studio/migration/out
+
+# Astro
+.astro

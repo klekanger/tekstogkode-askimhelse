@@ -1,0 +1,26 @@
+<a id="disable-draft-mode" href="/api/draft-mode/disable" hidden>Avslutt forhåndsvisning</a>
+
+<script>
+  // Only show the link when the page is not framed by the Presentation Tool.
+  if (window.self === window.top) {
+    document.getElementById('disable-draft-mode')?.removeAttribute('hidden')
+  }
+</script>
+
+<style>
+  #disable-draft-mode {
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    z-index: 50;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    background-color: #101112;
+    color: #fff;
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+  #disable-draft-mode[hidden] {
+    display: none;
+  }
+</style>

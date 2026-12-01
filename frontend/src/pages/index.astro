@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import {getDraftModeProps} from '../sanity/lib/draft-mode'
+import {loadQuery} from '../sanity/lib/load-query'
+import {HOME_QUERY} from '../sanity/lib/queries'
+import type {HOME_QUERY_RESULT} from '../sanity/sanity.types'
+
+// Scaffold: renders the raw content so Visual Editing can be verified. Layout comes from the design phase.
+const {data} = await loadQuery<HOME_QUERY_RESULT>({query: HOME_QUERY, ...getDraftModeProps(Astro.cookies)})
+const {page, treatmentsIntro, treatments, about, employees} = data
+---
+
+<BaseLayout seo={page?.seo}>
+  <section>
+    <h1>{page?.hero?.heading}</h1>
+    <p>{page?.hero?.text}</p>
+  </section>
+
+  <section>
+    <h2>{page?.highlight?.heading}</h2>
+    <p>{page?.highlight?.text}</p>
+  </section>
+
+  <section>
+    <h2>{treatmentsIntro?.introHeading}</h2>
+    <p>{treatmentsIntro?.intro}</p>
+    <ul>
+      {treatments.map((treatment) => <li><a href={`/behandlinger#${treatment.slug}`}>{treatment.name}</a></li>)}
+    </ul>
+  </section>
+
+  <section>
+    <h2>{about?.heading}</h2>
+    <p>{about?.summary}</p>
+    <ul>
+      {employees.map((employee) => <li>{employee.name} – {employee.role}</li>)}
+    </ul>
+  </section>
+
+  <p>{page?.closingText}</p>
+</BaseLayout>

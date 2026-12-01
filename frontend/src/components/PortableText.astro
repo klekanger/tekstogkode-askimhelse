@@ -1,0 +1,14 @@
+---
+import {PortableText as PortableTextRenderer} from '@portabletext/astro'
+import type {PortableTextBlock} from '@portabletext/types'
+import type {BlockContent} from '../sanity/sanity.types'
+
+interface Props {
+  value: BlockContent | null | undefined
+}
+
+const {value} = Astro.props
+// TODO: add custom components (external links in a new tab, heading styles) during design.
+---
+
+{value && <PortableTextRenderer value={value as PortableTextBlock[]} />}

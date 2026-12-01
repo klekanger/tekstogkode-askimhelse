@@ -1,0 +1,85 @@
+---
+import {stegaClean} from '@sanity/client/stega'
+import {VisualEditing} from '@sanity/astro/visual-editing'
+import DisableDraftMode from '../components/DisableDraftMode.astro'
+import {getDraftModeProps, isDraftMode} from '../sanity/lib/draft-mode'
+import {urlFor} from '../sanity/lib/image'
+import {loadQuery} from '../sanity/lib/load-query'
+import {SETTINGS_QUERY} from '../sanity/lib/queries'
+import type {SETTINGS_QUERY_RESULT} from '../sanity/sanity.types'
+import '../styles/global.css'
+
+interface Props {
+  title?: string | null | undefined
+  seo?: {title?: string | null; description?: string | null} | null | undefined
+}
+
+const {title, seo} = Astro.props
+const draftMode = isDraftMode(Astro.cookies)
+
+const {data: settings} = await loadQuery<SETTINGS_QUERY_RESULT>({
+  query: SETTINGS_QUERY,
+  ...getDraftModeProps(Astro.cookies),
+})
+
+// Stega characters must never end up in <head>.
+const siteName = stegaClean(settings?.title) || 'Askim Helse'
+const pageTitle = stegaClean(seo?.title) || (title ? `${stegaClean(title)} | ${siteName}` : siteName)
+const description = stegaClean(seo?.description) || stegaClean(settings?.description) || undefined
+const shareImage = settings?.defaultShareImage?.asset
+  ? urlFor(settings.defaultShareImage).width(1200).height(630).url()
+  : undefined
+const canonical = new URL(Astro.url.pathname, Astro.site)
+
+// TODO: final navigation is decided in the design phase.
+const navigation = [
+  {label: 'Om oss', href: '/om-oss'},
+  {label: 'Behandlinger', href: '/behandlinger'},
+  {label: 'Priser', href: '/priser'},
+  {label: 'Kurs', href: '/kurs'},
+  {label: 'Kontakt oss', href: '/kontakt-oss'},
+]
+---
+
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{pageTitle}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="nb_NO" />
+    {description && <meta property="og:description" content={description} />}
+    {shareImage && <meta property="og:image" content={shareImage} />}
+    {draftMode && <meta name="robots" content="noindex" />}
+  </head>
+  <body>
+    <header class="site-header">
+      <a href="/" class="site-header__logo">{settings?.title ?? 'Askim Helse'}</a>
+      <nav aria-label="Hovedmeny">
+        <ul>
+          {navigation.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+        </ul>
+      </nav>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      {settings?.address && (
+        <p>{settings.address.street}, {settings.address.postalCode} {settings.address.city}</p>
+      )}
+      {settings?.phone && <p><a href={`tel:${stegaClean(settings.phone).replace(/\s/g, '')}`}>{settings.phone}</a></p>}
+      {settings?.email && <p><a href={`mailto:${stegaClean(settings.email)}`}>{settings.email}</a></p>}
+    </footer>
+
+    <VisualEditing enabled={draftMode} />
+    {draftMode && <DisableDraftMode />}
+  </body>
+</html>

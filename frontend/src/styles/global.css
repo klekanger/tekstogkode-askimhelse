@@ -1,0 +1,23 @@
+/*
+ * Placeholder styles for the scaffold. Design tokens (colors, type scale, spacing)
+ * are defined in the design phase and replace this file.
+ */
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 60rem;
+  padding: 0 1rem;
+}
+
+.site-header nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}

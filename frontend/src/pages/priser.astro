@@ -1,0 +1,28 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import {getDraftModeProps} from '../sanity/lib/draft-mode'
+import {loadQuery} from '../sanity/lib/load-query'
+import {PRICES_QUERY} from '../sanity/lib/queries'
+import type {PRICES_QUERY_RESULT} from '../sanity/sanity.types'
+
+const {data: page} = await loadQuery<PRICES_QUERY_RESULT>({query: PRICES_QUERY, ...getDraftModeProps(Astro.cookies)})
+const formatPrice = (price: number | null | undefined) => (price == null ? '' : `${price.toLocaleString('nb-NO')},-`)
+---
+
+<BaseLayout title={page?.heading} seo={page?.seo}>
+  <h1>{page?.heading}</h1>
+  {page?.groups?.map((group) => (
+    <section>
+      <h2>{group.title}</h2>
+      <dl>
+        {group.items?.map((item) => (
+          <>
+            <dt>{item.label}</dt>
+            <dd>{formatPrice(item.price)}</dd>
+          </>
+        ))}
+      </dl>
+    </section>
+  ))}
+  {page?.footnote && <p>{page.footnote}</p>}
+</BaseLayout>

@@ -1,0 +1,24 @@
+---
+import PortableText from '../components/PortableText.astro'
+import BaseLayout from '../layouts/BaseLayout.astro'
+import {getDraftModeProps} from '../sanity/lib/draft-mode'
+import {loadQuery} from '../sanity/lib/load-query'
+import {CONTACT_QUERY} from '../sanity/lib/queries'
+import type {CONTACT_QUERY_RESULT} from '../sanity/sanity.types'
+
+// Address, phone and email come from site settings (rendered in the layout for now).
+const {data} = await loadQuery<CONTACT_QUERY_RESULT>({query: CONTACT_QUERY, ...getDraftModeProps(Astro.cookies)})
+const {page, employees} = data
+---
+
+<BaseLayout title={page?.heading} seo={page?.seo}>
+  <h1>{page?.heading}</h1>
+  <PortableText value={page?.intro} />
+
+  {page?.showStaffPhones && (
+    <ul>
+      {employees.map((employee) => <li>{employee.name} ({employee.role}): {employee.phone}</li>)}
+    </ul>
+  )}
+  <!-- TODO: map embed (privacy-friendly, loaded on click) is decided in the design phase. -->
+</BaseLayout>

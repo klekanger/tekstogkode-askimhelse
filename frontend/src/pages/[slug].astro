@@ -1,0 +1,24 @@
+---
+import PortableText from '../components/PortableText.astro'
+import BaseLayout from '../layouts/BaseLayout.astro'
+import {getDraftModeProps} from '../sanity/lib/draft-mode'
+import {loadQuery} from '../sanity/lib/load-query'
+import {PAGE_QUERY} from '../sanity/lib/queries'
+import type {PAGE_QUERY_RESULT} from '../sanity/sanity.types'
+
+// Generic pages (cookie policy, etc.). Fixed routes like /priser take precedence over this one.
+const {data: page} = await loadQuery<PAGE_QUERY_RESULT>({
+  query: PAGE_QUERY,
+  params: {slug: Astro.params.slug ?? ''},
+  ...getDraftModeProps(Astro.cookies),
+})
+
+if (!page) {
+  return Astro.rewrite('/404')
+}
+---
+
+<BaseLayout title={page.title} seo={page.seo}>
+  <h1>{page.title}</h1>
+  <PortableText value={page.body} />
+</BaseLayout>
