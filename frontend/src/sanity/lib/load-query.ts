@@ -39,12 +39,14 @@ export async function loadQuery<QueryResponse>({
     ? (parsePerspective(perspectiveCookie) ?? 'drafts')
     : 'published'
 
-  const {result, resultSourceMap} = await sanityClient.fetch<QueryResponse>(query, params ?? {}, {
+  // Published reads go through Sanity's API CDN; drafts must be fresh.
+  const client = draftMode ? sanityClient : sanityClient.withConfig({useCdn: true})
+
+  const {result, resultSourceMap} = await client.fetch<QueryResponse>(query, params ?? {}, {
     filterResponse: false,
     perspective,
     resultSourceMap: draftMode ? 'withKeyArraySelector' : false,
     stega: draftMode,
-    // TODO: consider `useCdn: true` for published content once caching is decided (see plan).
     ...(draftMode ? {token} : {}),
   })
 

@@ -1,5 +1,5 @@
 // @ts-check
-import node from '@astrojs/node'
+import vercel from '@astrojs/vercel'
 import sanity from '@sanity/astro'
 import {defineConfig} from 'astro/config'
 import {loadEnv} from 'vite'
@@ -14,8 +14,8 @@ export default defineConfig({
   site: PUBLIC_SITE_URL || 'https://askimhelse.no',
   // Visual editing needs server rendering: draft mode is decided per request from a cookie.
   output: 'server',
-  // TODO: swap for the adapter of the chosen host (see plan). Node works anywhere.
-  adapter: node({mode: 'standalone'}),
+  // Caching is set per host in src/middleware.ts (ADR 0002), so ISR stays off.
+  adapter: vercel(),
   // Keep the WordPress URLs (no trailing slash) so existing links and SEO keep working.
   trailingSlash: 'never',
   integrations: [
@@ -23,7 +23,7 @@ export default defineConfig({
       projectId: PUBLIC_SANITY_PROJECT_ID || 'cy1pembp',
       dataset: PUBLIC_SANITY_DATASET || 'production',
       apiVersion: '2026-03-01',
-      // Draft content must be fresh; published content can use the CDN later (see load-query.ts).
+      // Draft reads must be fresh; published reads opt into the API CDN in load-query.ts.
       useCdn: false,
       stega: {
         studioUrl: PUBLIC_SANITY_STUDIO_URL || 'http://localhost:3333',

@@ -6,7 +6,7 @@ import {HOME_QUERY} from '../sanity/lib/queries'
 import type {HOME_QUERY_RESULT} from '../sanity/sanity.types'
 
 // Scaffold: renders the raw content so Visual Editing can be verified. Layout comes from the design phase.
-const {data} = await loadQuery<HOME_QUERY_RESULT>({query: HOME_QUERY, ...getDraftModeProps(Astro.cookies)})
+const {data} = await loadQuery<HOME_QUERY_RESULT>({query: HOME_QUERY, ...getDraftModeProps(Astro)})
 const {page, treatmentsIntro, treatments, about, employees} = data
 ---
 

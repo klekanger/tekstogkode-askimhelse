@@ -8,7 +8,7 @@ import type {COURSES_QUERY_RESULT} from '../sanity/sanity.types'
 
 const {data: courses} = await loadQuery<COURSES_QUERY_RESULT>({
   query: COURSES_QUERY,
-  ...getDraftModeProps(Astro.cookies),
+  ...getDraftModeProps(Astro),
 })
 ---
 
