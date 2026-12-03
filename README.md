@@ -77,7 +77,7 @@ The frontend runs on Vercel with `@astrojs/vercel` (ADR 0001). One-time project 
 
 3. Add the production domain and the preview hostname to the project. Both serve the same deployment.
 4. Add every frontend origin to Sanity CORS with credentials: `pnpm exec sanity cors add <origin> --credentials` (from `studio/`).
-5. Set `SANITY_STUDIO_PREVIEW_URL` to the preview hostname and run `pnpm --filter studio deploy`.
+5. Put `SANITY_STUDIO_PREVIEW_URL="https://askimhelse-preview.vercel.app"` in `studio/.env.production` (it is baked into the Studio build), then run `pnpm --filter studio deploy`. Studio is served at https://askimhelse.sanity.studio.
 
 ### Caching and the preview host
 
