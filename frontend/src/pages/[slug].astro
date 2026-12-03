@@ -10,7 +10,7 @@ import type {PAGE_QUERY_RESULT} from '../sanity/sanity.types'
 const {data: page} = await loadQuery<PAGE_QUERY_RESULT>({
   query: PAGE_QUERY,
   params: {slug: Astro.params.slug ?? ''},
-  ...getDraftModeProps(Astro.cookies),
+  ...getDraftModeProps(Astro),
 })
 
 if (!page) {

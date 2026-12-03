@@ -15,11 +15,11 @@ interface Props {
 }
 
 const {title, seo} = Astro.props
-const draftMode = isDraftMode(Astro.cookies)
+const draftMode = isDraftMode(Astro)
 
 const {data: settings} = await loadQuery<SETTINGS_QUERY_RESULT>({
   query: SETTINGS_QUERY,
-  ...getDraftModeProps(Astro.cookies),
+  ...getDraftModeProps(Astro),
 })
 
 // Stega characters must never end up in <head>.

@@ -9,6 +9,13 @@ interface ImportMetaEnv {
   readonly SANITY_API_READ_TOKEN?: string
 }
 
+declare namespace App {
+  interface Locals {
+    /** True on the preview host, where draft mode is allowed and nothing is cached (ADR 0002). */
+    preview: boolean
+  }
+}
+
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }

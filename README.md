@@ -38,6 +38,8 @@ PUBLIC_SITE_URL=http://localhost:4321
 SANITY_API_READ_TOKEN=                            # Viewer token, server only, used in draft mode
 ```
 
+`PREVIEW_HOST` is only needed on Vercel (see below). Locally, every request counts as the preview host.
+
 ### One-time Sanity project setup
 
 ```sh
@@ -57,13 +59,44 @@ pnpm --filter studio wp:export   # export content from the WordPress site (see s
 pnpm --filter studio wp:import   # import the export into the configured dataset
 ```
 
+## Deploying to Vercel
+
+The frontend runs on Vercel with `@astrojs/vercel` (ADR 0001). One-time project setup:
+
+1. Import the repo in Vercel. Set **Root Directory** to `frontend`; the framework is detected as Astro.
+2. Add the environment variables:
+
+   | Variable | Environments | Value |
+   |---|---|---|
+   | `PUBLIC_SANITY_PROJECT_ID` | all | `cy1pembp` |
+   | `PUBLIC_SANITY_DATASET` | all | `production` |
+   | `PUBLIC_SANITY_STUDIO_URL` | all | `https://askimhelse.sanity.studio` |
+   | `PUBLIC_SITE_URL` | Production | `https://askimhelse.no` |
+   | `SANITY_API_READ_TOKEN` | all (sensitive) | Viewer token |
+   | `PREVIEW_HOST` | Production | the editors' preview hostname, e.g. `forhandsvisning.askimhelse.no` |
+
+3. Add the production domain and the preview hostname to the project. Both serve the same deployment.
+4. Add every frontend origin to Sanity CORS with credentials: `pnpm exec sanity cors add <origin> --credentials` (from `studio/`).
+5. Set `SANITY_STUDIO_PREVIEW_URL` to the preview hostname and run `pnpm --filter studio deploy`.
+
+### Caching and the preview host
+
+`frontend/src/middleware.ts` decides per request (ADR 0002):
+
+| Request | Cache-Control | Draft mode |
+|---|---|---|
+| Public host | `public, s-maxage=60, stale-while-revalidate=86400` (200 GET responses without cookies) | Off; `/api/draft-mode/*` answers 404 |
+| Preview host (`PREVIEW_HOST`, Vercel preview deployments, `astro dev`) | `private, no-store`, plus `X-Robots-Tag: noindex` | Allowed |
+
+Published content shows on the public host within about a minute of publishing. Functions run in `arn1` (Stockholm), set in `frontend/vercel.json`.
+
 ## How Visual Editing works
 
 Follows Sanity's [Visual Editing with Astro](https://www.sanity.io/docs/visual-editing/astro-visual-editing) guide.
 
-1. The Presentation Tool (`studio/sanity.config.ts`) loads the frontend in an iframe and calls
+1. The Presentation Tool (`studio/sanity.config.ts`) loads the frontend's preview host in an iframe and calls
    `/api/draft-mode/enable`, which validates the request and sets the perspective cookie.
-2. With the cookie set, `loadQuery` (`frontend/src/sanity/lib/load-query.ts`) fetches drafts with
+2. With the cookie set on the preview host, `loadQuery` (`frontend/src/sanity/lib/load-query.ts`) fetches drafts with
    stega-encoded strings.
 3. `<VisualEditing />` in `frontend/src/layouts/BaseLayout.astro` draws click-to-edit overlays and
    reloads the page when content changes.

@@ -6,7 +6,7 @@ import {loadQuery} from '../sanity/lib/load-query'
 import {ABOUT_QUERY} from '../sanity/lib/queries'
 import type {ABOUT_QUERY_RESULT} from '../sanity/sanity.types'
 
-const {data} = await loadQuery<ABOUT_QUERY_RESULT>({query: ABOUT_QUERY, ...getDraftModeProps(Astro.cookies)})
+const {data} = await loadQuery<ABOUT_QUERY_RESULT>({query: ABOUT_QUERY, ...getDraftModeProps(Astro)})
 const {page, employees} = data
 ---
 
