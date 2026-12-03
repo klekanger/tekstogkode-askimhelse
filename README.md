@@ -57,7 +57,11 @@ pnpm typecheck                   # tsc (studio) + astro check (frontend)
 pnpm build                       # build both apps
 pnpm --filter studio wp:export   # export content from the WordPress site (see studio/README.md)
 pnpm --filter studio wp:import   # import the export into the configured dataset
+pnpm --filter frontend test:install  # once: download Chromium for Playwright
+pnpm test                        # Playwright + axe against `astro dev` (or BASE_URL=https://… for a deployment)
 ```
+
+In GitHub Actions, `CI` runs the type checks and the build on every pull request. `Preview checks` runs Playwright + axe and Lighthouse (`frontend/lighthouserc.cjs`) against each Vercel preview deployment. If the Vercel project has deployment protection on, add its «Protection Bypass for Automation» secret to the repository as `VERCEL_AUTOMATION_BYPASS_SECRET`.
 
 ## Deploying to Vercel
 

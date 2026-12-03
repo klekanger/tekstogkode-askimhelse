@@ -1,0 +1,49 @@
+# Playwright + axe and Lighthouse against each Vercel preview deployment
+# (docs/standards.md → Checks on every pull request).
+#
+# Vercel reports a finished deployment as a GitHub deployment status. If deployment protection is on,
+# add the project's «Protection Bypass for Automation» secret as VERCEL_AUTOMATION_BYPASS_SECRET.
+name: Preview checks
+
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.deployment.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter frontend test:install
+
+      - name: Playwright + axe
+        run: pnpm --filter frontend test
+
+      - name: Lighthouse
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: pnpm dlx @lhci/cli@0.15.1 autorun --config=lighthouserc.cjs
+
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: reports
+          path: |
+            frontend/playwright-report/
+            frontend/.lighthouseci/
+          retention-days: 14

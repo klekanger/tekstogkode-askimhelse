@@ -21,3 +21,9 @@ studio/migration/out
 
 # Claude
 .claude/settings.local.json
+
+# Playwright and Lighthouse CI
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/.lighthouseci/

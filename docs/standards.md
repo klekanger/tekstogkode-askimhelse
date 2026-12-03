@@ -76,6 +76,7 @@ Rules every change to the site follows. The reasons behind the bigger choices ar
 
 ## Checks on every pull request
 
-- `pnpm typecheck` and `pnpm build`.
-- Playwright + `@axe-core/playwright` on every template against the Vercel preview, with zero violations.
+- `pnpm typecheck` and `pnpm build` (the `CI` workflow).
+- Playwright + `@axe-core/playwright` on every template against the Vercel preview, with zero violations (the `Preview checks` workflow, `pnpm test` locally). The SEO test walks every page in the sitemap.
+- Lighthouse CI on the main templates: accessibility 100, performance, best practices and SEO at least 90, CLS under 0.05.
 - After a schema or GROQ change, run `pnpm typegen` and commit the result.

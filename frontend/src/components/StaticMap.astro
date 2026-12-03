@@ -1,7 +1,8 @@
 ---
 /**
  * The clinic on a map, without loading anything from a map provider (ADR 0003):
- * an image uploaded in Innstillinger, linking to Google Maps. Without an image it shows the address in a box.
+ * an image uploaded in Innstillinger, linking to Google Maps. Without an image it shows the address in a box,
+ * and the link's name is its visible text (WCAG 2.5.3).
  */
 import {stegaClean} from '@sanity/client/stega'
 import SanityImage from './SanityImage.astro'
@@ -26,7 +27,7 @@ const pin =
 <figure class:list={['flex flex-col gap-2', className]}>
   <Wrapper
     {...url ? {href: url, target: '_blank', rel: 'noopener'} : {}}
-    aria-label={url ? label : undefined}
+    aria-label={url && image?.asset ? label : undefined}
     class="group block min-h-72 grow overflow-hidden rounded-card-lg bg-surface"
   >
     {
@@ -45,8 +46,9 @@ const pin =
           </svg>
           {place && <span class="font-heading text-xl font-semibold text-navy">{place}</span>}
           {url && (
-            <span class="font-semibold text-navy underline-offset-4 group-hover:underline" aria-hidden="true">
-              Åpne i Google Maps →
+            <span class="font-semibold text-navy underline-offset-4 group-hover:underline">
+              Åpne i Google Maps<span class="sr-only"> (åpnes i ny fane)</span>
+              <span aria-hidden="true"> →</span>
             </span>
           )}
         </span>
