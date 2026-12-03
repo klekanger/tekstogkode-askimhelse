@@ -37,6 +37,13 @@ export const LAYOUT_QUERY = defineQuery(`{
   }
 }`)
 
+/** Card fields shared by the front page and /behandlinger. */
+const treatmentCardFields = /* groq */ `
+  _id, name, "slug": slug.current, summary, image {${imageFields}},
+  "excerpt": pt::text(body[style == "normal"][0...2]),
+  "practitionerCount": count(practitioners[@->visible != false])
+`
+
 export const HOME_QUERY = defineQuery(`{
   "page": *[_type == "homePage" && _id == "homePage"][0] {
     hero {eyebrow, heading, text, points, image {${imageFields}}},
@@ -46,9 +53,7 @@ export const HOME_QUERY = defineQuery(`{
     ${seoFields}
   },
   "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {
-    _id, name, "slug": slug.current, summary,
-    "excerpt": pt::text(body[style == "normal"][0...2]),
-    "practitionerCount": count(practitioners[@->visible != false])
+    ${treatmentCardFields}
   },
   "about": *[_type == "aboutPage" && _id == "aboutPage"][0] {heading},
   "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {
@@ -77,9 +82,25 @@ export const TREATMENTS_QUERY = defineQuery(`{
   "page": *[_type == "treatmentsPage" && _id == "treatmentsPage"][0] {
     heading, introHeading, intro, ${seoFields}
   },
-  "treatments": *[_type == "treatment" && visible != false] | order(sortOrder asc) {
-    _id, name, "slug": slug.current, summary, body,
-    practitioners[]->{_id, name, role}
+  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {
+    ${treatmentCardFields}
+  }
+}`)
+
+export const TREATMENT_QUERY = defineQuery(`{
+  "treatment": *[_type == "treatment" && slug.current == $slug && visible != false][0] {
+    _id, name, "slug": slug.current, profession, summary, body, image {${imageFields}},
+    faq[] {_key, question, answer},
+    "practitioners": practitioners[@->visible != false]->{
+      _id, name, "slug": slug.current, role, professions, bookingUrl, image {${imageFields}}
+    },
+    ${seoFields}
+  },
+  "priceGroups": *[_type == "priceList" && _id == "priceList"][0].groups[treatment->slug.current == $slug] {
+    _key, title, subtitle, items[] {_key, label, price, note}
+  },
+  "others": *[_type == "treatment" && visible != false && defined(slug.current) && slug.current != $slug] | order(sortOrder asc) {
+    _id, name, "slug": slug.current
   }
 }`)
 

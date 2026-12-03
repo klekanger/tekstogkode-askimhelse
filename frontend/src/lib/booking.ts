@@ -53,3 +53,37 @@ export function bookingSystemsFor(practitioners: BookablePractitioner[]): string
   const names = [...new Set(practitioners.flatMap((p) => (p.bookingUrl ? [bookingSystemName(p.bookingUrl)] : [])))]
   return new Intl.ListFormat('nb', {type: 'conjunction'}).format(names)
 }
+
+/** What a treatment page's «Bestill time» does: open the chooser on one group, or send to /kurs for training. */
+export interface TreatmentBooking {
+  /** The chooser's group, or `trening` for the course page. */
+  group: string
+  label: string
+}
+
+const TREATMENT_BOOKING: Record<string, string> = {
+  osteopat: 'Bestill time hos osteopat',
+  naprapat: 'Bestill time hos naprapat',
+  'kognitiv-terapeut': 'Bestill time hos kognitiv terapeut',
+  trening: 'Se kurs og påmelding',
+}
+
+/**
+ * The treatment's «Fag», or else the profession most of its practitioners share.
+ * Ties go to the order of the chooser, so a practitioner who is both osteopath and trainer counts as osteopath.
+ */
+export function treatmentBooking(
+  profession: string | null | undefined,
+  practitioners: {professions: string[] | null}[],
+): TreatmentBooking | undefined {
+  let group = profession && TREATMENT_BOOKING[profession] ? profession : undefined
+  if (!group) {
+    const order = Object.keys(TREATMENT_BOOKING)
+    const counts = new Map<string, number>()
+    for (const p of practitioners) for (const id of p.professions ?? []) counts.set(id, (counts.get(id) ?? 0) + 1)
+    group = [...counts.entries()]
+      .filter(([id]) => order.includes(id))
+      .sort(([a, x], [b, y]) => y - x || order.indexOf(a) - order.indexOf(b))[0]?.[0]
+  }
+  return group ? {group, label: TREATMENT_BOOKING[group]!} : undefined
+}

@@ -1,0 +1,200 @@
+---
+import {stegaClean} from '@sanity/client/stega'
+import Breadcrumbs from '../../components/Breadcrumbs.astro'
+import PortableText from '../../components/PortableText.astro'
+import SanityImage from '../../components/SanityImage.astro'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import {bookingSystemName, treatmentBooking} from '../../lib/booking'
+import {excerpt} from '../../lib/format'
+import {getDraftModeProps} from '../../sanity/lib/draft-mode'
+import {loadQuery} from '../../sanity/lib/load-query'
+import {TREATMENT_QUERY} from '../../sanity/lib/queries'
+import type {TREATMENT_QUERY_RESULT} from '../../sanity/sanity.types'
+
+const {data} = await loadQuery<TREATMENT_QUERY_RESULT>({
+  query: TREATMENT_QUERY,
+  params: {slug: Astro.params.slug ?? ''},
+  ...getDraftModeProps(Astro),
+})
+const {treatment, priceGroups, others} = data
+
+if (!treatment) {
+  return Astro.rewrite('/404')
+}
+
+const practitioners = treatment.practitioners ?? []
+const booking = treatmentBooking(
+  stegaClean(treatment.profession),
+  practitioners.map((p) => ({professions: p.professions?.map(stegaClean) ?? null})),
+)
+const prices = (priceGroups ?? []).filter((group) => group.items?.length)
+const showGroupTitles = prices.length > 1
+const formatPrice = (price: number) => `${price.toLocaleString('nb-NO')} kr`
+const plainBody = (treatment.body ?? [])
+  .flatMap((block) => ('children' in block ? (block.children ?? []).map((c) => c.text ?? '') : []))
+  .join(' ')
+---
+
+<BaseLayout
+  title={treatment.name}
+  description={treatment.summary ?? excerpt(plainBody, 160)}
+  image={treatment.image}
+  seo={treatment.seo}
+>
+  <!-- Intro -->
+  <section class="bg-surface">
+    <div class="container-page pt-8 pb-12 lg:pt-10 lg:pb-16">
+      <Breadcrumbs items={[{label: 'Forside', href: '/'}, {label: 'Behandlinger', href: '/behandlinger'}, {label: treatment.name}]} />
+      <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
+        <div>
+          <h1 class="mb-5 text-display">{treatment.name}</h1>
+          {treatment.summary && <p class="max-w-2xl text-lead text-ink-soft">{treatment.summary}</p>}
+        </div>
+        <SanityImage
+          image={treatment.image}
+          widths={[400, 640, 800]}
+          sizes="(min-width: 64rem) 24rem, calc(100vw - 2rem)"
+          aspect={4 / 3}
+          priority
+          class="aspect-4/3 w-full rounded-card bg-white object-cover"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- Prices first on phones, beside the text on desktop -->
+  <div class="container-page grid items-start gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14 lg:py-16">
+    <aside aria-labelledby="booking-heading" class="lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1">
+      <div class="card flex flex-col gap-5 p-7 shadow-[0_10px_30px_rgb(21_34_72/0.06)]">
+        <h2 id="booking-heading" class="text-h3 font-bold">{prices.length > 0 ? 'Priser' : 'Bestill time'}</h2>
+        {
+          prices.map((group) => (
+            <div>
+              {showGroupTitles && <h3 class="mb-1 text-lg">{group.title}</h3>}
+              {group.subtitle && <p class="mb-2 text-[0.9375rem] text-muted">{group.subtitle}</p>}
+              <dl class="divide-y divide-border">
+                {group.items!.map((item) => (
+                  <div class="flex items-baseline justify-between gap-4 py-2.5">
+                    <dt>
+                      {item.label}
+                      {item.note && <span class="block text-sm text-muted">{item.note}</span>}
+                    </dt>
+                    <dd class="font-semibold whitespace-nowrap text-navy">{formatPrice(item.price)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))
+        }
+        {
+          booking?.group === 'trening' ? (
+            <a href="/kurs" class="btn btn-primary btn-lg w-full">{booking.label}</a>
+          ) : (
+            <button
+              type="button"
+              class="btn btn-primary btn-lg w-full"
+              data-dialog-open="booking-dialog"
+              data-booking-group={booking?.group}
+              aria-haspopup="dialog"
+            >
+              {booking?.label ?? 'Bestill time'}
+            </button>
+          )
+        }
+      </div>
+      <a href="/priser" class="arrow-link mt-3 px-2 text-[0.9375rem]">Se alle priser <span aria-hidden="true">→</span></a>
+    </aside>
+
+    <PortableText value={treatment.body} class="lg:col-start-1 lg:row-start-1" />
+  </div>
+
+  <!-- Practitioners -->
+  {
+    practitioners.length > 0 && (
+      <section class="container-page pb-12 lg:pb-16" aria-labelledby="practitioners-heading">
+        <h2 id="practitioners-heading" class="mb-7">{practitioners.length === 1 ? 'Behandleren' : 'Behandlerne'}</h2>
+        <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {practitioners.map((p) => {
+            const url = stegaClean(p.bookingUrl ?? '')
+            return (
+              <li class="flex items-center gap-4 rounded-[1.25rem] border border-border p-4">
+                {p.image?.asset ? (
+                  <SanityImage
+                    image={{...p.image, alt: '', decorative: true}}
+                    widths={[84, 168]}
+                    sizes="84px"
+                    aspect={1}
+                    class="size-21 shrink-0 rounded-2xl bg-surface object-cover"
+                  />
+                ) : (
+                  <span class="size-21 shrink-0 rounded-2xl bg-surface" aria-hidden="true" />
+                )}
+                <div class="flex min-w-0 flex-col">
+                  <a href={p.slug ? `/om-oss#${p.slug}` : '/om-oss'} class="font-heading text-lg leading-snug font-semibold no-underline hover:underline">
+                    {p.name}
+                  </a>
+                  {p.role && <span class="text-sm text-muted">{p.role}</span>}
+                  {url && (
+                    <a href={url} target="_blank" rel="noopener" class="arrow-link min-h-9 text-[0.9375rem]">
+                      Bestill time
+                      <span class="sr-only">
+                        hos {p.name} ({bookingSystemName(url)}, åpnes i ny fane)
+                      </span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  )}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    )
+  }
+
+  <!-- FAQ -->
+  {
+    treatment.faq && treatment.faq.length > 0 && (
+      <section class="container-page pb-12 lg:pb-16" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" class="mb-6">Spørsmål og svar</h2>
+        <div class="max-w-3xl divide-y divide-border border-y border-border">
+          {treatment.faq.map((item) => (
+            <details class="faq group">
+              <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-heading text-lg font-semibold text-navy">
+                {item.question}
+                <span aria-hidden="true" class="text-2xl leading-none transition-transform group-open:rotate-45">+</span>
+              </summary>
+              <p class="pb-5 whitespace-pre-line text-ink-soft">{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Other treatments -->
+  {
+    others.length > 0 && (
+      <section class="bg-surface" aria-labelledby="others-heading">
+        <div class="container-page py-12 lg:py-16">
+          <h2 id="others-heading" class="mb-6">Andre behandlinger</h2>
+          <ul class="flex flex-wrap gap-3">
+            {others.map((o) => (
+              <li>
+                <a href={`/behandlinger/${o.slug}`} class="btn btn-lg btn-light">
+                  {o.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+</style>

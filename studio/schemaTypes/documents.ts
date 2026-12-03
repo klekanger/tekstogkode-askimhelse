@@ -119,6 +119,14 @@ export const treatment = defineType({
     defineField({name: 'name', title: 'Navn', type: 'string', group: 'content', validation: (r) => r.required()}),
     {...slug('name'), group: 'content'},
     defineField({
+      name: 'profession',
+      title: 'Fag',
+      description: 'Bestemmer hvilke behandlere «Bestill time» på behandlingens side viser. «Trening» sender til kurssiden.',
+      type: 'string',
+      group: 'content',
+      options: {list: PROFESSIONS, layout: 'radio', direction: 'horizontal'},
+    }),
+    defineField({
       name: 'summary',
       title: 'Kort beskrivelse',
       description: 'Én eller to setninger. Brukes i oversikter og i Google.',

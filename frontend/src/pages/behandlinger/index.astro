@@ -1,0 +1,34 @@
+---
+import Breadcrumbs from '../../components/Breadcrumbs.astro'
+import TreatmentCard from '../../components/TreatmentCard.astro'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import {getDraftModeProps} from '../../sanity/lib/draft-mode'
+import {loadQuery} from '../../sanity/lib/load-query'
+import {TREATMENTS_QUERY} from '../../sanity/lib/queries'
+import type {TREATMENTS_QUERY_RESULT} from '../../sanity/sanity.types'
+
+const {data} = await loadQuery<TREATMENTS_QUERY_RESULT>({query: TREATMENTS_QUERY, ...getDraftModeProps(Astro)})
+const {page, treatments} = data
+const heading = page?.heading ?? 'Behandlinger'
+---
+
+<BaseLayout title={heading} description={page?.intro} seo={page?.seo}>
+  <section class="bg-surface">
+    <div class="container-page pt-8 pb-12 lg:pt-10 lg:pb-16">
+      <Breadcrumbs items={[{label: 'Forside', href: '/'}, {label: heading}]} />
+      <h1 class="mb-5 text-display">{heading}</h1>
+      {page?.intro && <p class="max-w-2xl text-lead text-ink-soft">{page.intro}</p>}
+      <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <button type="button" class="btn btn-primary btn-lg" data-dialog-open="booking-dialog" aria-haspopup="dialog">Bestill time</button>
+        <a href="/priser" class="arrow-link">Se alle priser <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container-page py-12 lg:py-16 lg:pb-24" aria-label="Alle behandlinger">
+    <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {treatments.map((t) => <TreatmentCard treatment={t} as="h2" showImage />)}
+    </ul>
+  </section>
+
+</BaseLayout>

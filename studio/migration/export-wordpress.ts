@@ -234,6 +234,15 @@ function bookingUrlFor(professions: string[]): string | undefined {
     if (url) return url
   }
 }
+/** The treatment's profession, which decides what «Bestill time» on its page opens. */
+function professionForTreatment(name: string, practitioners: Employee[]): string | undefined {
+  const fromName = professionsFromRole(name.replace(/terapi\b/i, 'terapeut').replace(/ati\b/i, 'at'))[0]
+  if (fromName) return fromName
+  const first = practitioners[0]?.professions[0]
+  warn(`${name}: the profession was taken from the first practitioner (${first ?? 'none'}). Check «Fag» in the Studio.`)
+  return first
+}
+
 const employees: Employee[] = []
 {
   $about('.modal.modDesc').each((i, modal) => {
@@ -348,6 +357,7 @@ const employees: Employee[] = []
       _type: 'treatment',
       name,
       slug: slug(name),
+      profession: professionForTreatment(name, practitioners),
       body,
       practitioners: practitioners.map((e) => ref(e._id, true)),
       visible: true,
