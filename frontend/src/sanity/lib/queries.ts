@@ -39,18 +39,28 @@ export const LAYOUT_QUERY = defineQuery(`{
 
 export const HOME_QUERY = defineQuery(`{
   "page": *[_type == "homePage" && _id == "homePage"][0] {
-    hero {heading, text, image {${imageFields}}},
-    highlight {heading, text, image {${imageFields}}},
+    hero {eyebrow, heading, text, points, image {${imageFields}}},
+    highlight {heading, text, note, image {${imageFields}}},
+    coursesIntro,
     closingText,
     ${seoFields}
   },
-  "treatmentsIntro": *[_type == "treatmentsPage" && _id == "treatmentsPage"][0] {introHeading, intro},
-  "treatments": *[_type == "treatment" && visible != false] | order(sortOrder asc) {
-    _id, name, "slug": slug.current, summary
+  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {
+    _id, name, "slug": slug.current, summary,
+    "excerpt": pt::text(body[style == "normal"][0...2]),
+    "practitionerCount": count(practitioners[@->visible != false])
   },
-  "about": *[_type == "aboutPage" && _id == "aboutPage"][0] {heading, summary},
+  "about": *[_type == "aboutPage" && _id == "aboutPage"][0] {heading},
   "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {
-    _id, name, role, image {${imageFields}}
+    _id, name, "slug": slug.current, role, image {${imageFields}}
+  },
+  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {
+    _id, title, "slug": slug.current, duration, price, signupUrl,
+    "excerpt": pt::text(body[style == "normal"][0]),
+    sessions[] {_key, schedule, startDate, startNote, fullyBooked, "instructor": instructor->name}
+  },
+  "contact": *[_type == "siteSettings" && _id == "siteSettings"][0] {
+    phone, email, address, mapsUrl, openingHours[] {_key, days, opens, closes}
   }
 }`)
 

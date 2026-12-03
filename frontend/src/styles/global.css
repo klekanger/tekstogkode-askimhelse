@@ -201,6 +201,44 @@
     }
   }
 
+  /* White button on navy sections. */
+  .btn-light {
+    background: #fff;
+    color: var(--color-navy);
+
+    &:hover {
+      background: var(--color-surface);
+    }
+  }
+
+  .btn-lg {
+    min-height: 3.25rem;
+    padding-inline: 1.75rem;
+  }
+
+  /* «Alle behandlinger →»: a text link to more of the same. */
+  .arrow-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  /* Small uppercase label above a heading. */
+  .eyebrow {
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
   /* Square 44×44 px button holding only an icon, e.g. «Lukk» and «Meny». */
   .icon-btn {
     display: inline-flex;
