@@ -1,11 +1,15 @@
 # Playwright + axe and Lighthouse against each Vercel preview deployment
 # (docs/standards.md → Checks on every pull request).
 #
-# Vercel reports a finished deployment as a GitHub deployment status. If deployment protection is on,
-# add the project's «Protection Bypass for Automation» secret as VERCEL_AUTOMATION_BYPASS_SECRET.
+# Vercel reports finished deployments as `repository_dispatch` events (`vercel.deployment.success`),
+# and as deployment statuses when GitHub Deployments are turned on. Both run only from the default branch.
+# If deployment protection is on, add the project's «Protection Bypass for Automation» secret as
+# VERCEL_AUTOMATION_BYPASS_SECRET.
 name: Preview checks
 
 on:
+  repository_dispatch:
+    types: [vercel.deployment.success]
   deployment_status:
 
 permissions:
@@ -13,16 +17,25 @@ permissions:
 
 jobs:
   test:
-    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production'
+    if: >-
+      (github.event_name == 'repository_dispatch' && github.event.client_payload.environment != 'production') ||
+      (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' &&
+        !startsWith(github.event.deployment.environment, 'Production'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+      DEPLOYMENT_URL: ${{ github.event.client_payload.url || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
       VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.deployment.sha }}
+          ref: ${{ github.event.client_payload.git.sha || github.event.deployment.sha }}
+      - name: Deployment URL
+        run: |
+          url="$DEPLOYMENT_URL"
+          case "$url" in http*) ;; *) url="https://$url" ;; esac
+          echo "BASE_URL=$url" >> "$GITHUB_ENV"
+          echo "Testing $url"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
