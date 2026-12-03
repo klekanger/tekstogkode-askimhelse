@@ -14,20 +14,28 @@ const seoFields = /* groq */ `
   seo {title, description, image {${imageFields}}}
 `
 
-export const SETTINGS_QUERY = defineQuery(`
-  *[_type == "siteSettings" && _id == "siteSettings"][0] {
+/** Everything the shared layout needs: header, footer, «Bestill time» chooser and <head>. */
+export const LAYOUT_QUERY = defineQuery(`{
+  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {
     title,
     description,
     phone,
     email,
     address,
-    mapsUrl,
-    bookingLinks[] {_key, label, url},
     facebookUrl,
     instagramUrl,
     defaultShareImage {${imageFields}}
+  },
+  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {
+    _id, name, "slug": slug.current
+  },
+  "practitioners": *[_type == "employee" && visible != false && defined(bookingUrl)] | order(sortOrder asc) {
+    _id, name, role, professions, bookingUrl, image {${imageFields}}
+  },
+  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {
+    _id, title, "slug": slug.current, sessions[] {_key, schedule, startDate, fullyBooked, "instructor": instructor->name}
   }
-`)
+}`)
 
 export const HOME_QUERY = defineQuery(`{
   "page": *[_type == "homePage" && _id == "homePage"][0] {

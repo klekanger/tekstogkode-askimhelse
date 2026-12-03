@@ -11,6 +11,7 @@ const {page, treatmentsIntro, treatments, about, employees} = data
 ---
 
 <BaseLayout seo={page?.seo}>
+  <div class="container-page py-10">
   <section>
     <h1>{page?.hero?.heading}</h1>
     <p>{page?.hero?.text}</p>
@@ -38,4 +39,5 @@ const {page, treatmentsIntro, treatments, about, employees} = data
   </section>
 
   <p>{page?.closingText}</p>
+  </div>
 </BaseLayout>

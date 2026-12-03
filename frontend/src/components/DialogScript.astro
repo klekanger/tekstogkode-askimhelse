@@ -1,0 +1,35 @@
+---
+/**
+ * The only script on public pages. Opens and closes the native <dialog>s (menu, «Bestill time»):
+ * - `data-dialog-open="<id>"` opens that dialog as a modal. Inside another dialog, that one closes first.
+ * - `data-dialog-close` closes the dialog it sits in.
+ * - A click on the backdrop closes the dialog, also in browsers without `closedby="any"`.
+ * The browser handles Escape, the focus trap and returning focus to the opener.
+ */
+---
+
+<script>
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element | null
+    if (!target) return
+
+    const opener = target.closest<HTMLElement>('[data-dialog-open]')
+    if (opener) {
+      const dialog = document.getElementById(opener.dataset.dialogOpen ?? '')
+      if (dialog instanceof HTMLDialogElement) {
+        event.preventDefault()
+        opener.closest('dialog')?.close()
+        dialog.showModal()
+      }
+      return
+    }
+
+    if (target.closest('[data-dialog-close]')) {
+      target.closest('dialog')?.close()
+      return
+    }
+
+    // The dialogs have no padding, so a click on the <dialog> element itself is on the backdrop.
+    if (target instanceof HTMLDialogElement && target.open) target.close()
+  })
+</script>

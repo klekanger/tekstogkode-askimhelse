@@ -2,12 +2,16 @@
 import {stegaClean} from '@sanity/client/stega'
 import {VisualEditing} from '@sanity/astro/visual-editing'
 import {Font} from 'astro:assets'
+import BookingDialog from '../components/BookingDialog.astro'
+import DialogScript from '../components/DialogScript.astro'
 import DisableDraftMode from '../components/DisableDraftMode.astro'
 import Seo from '../components/Seo.astro'
+import SiteFooter from '../components/SiteFooter.astro'
+import SiteHeader from '../components/SiteHeader.astro'
 import {getDraftModeProps, isDraftMode} from '../sanity/lib/draft-mode'
 import {loadQuery} from '../sanity/lib/load-query'
-import {SETTINGS_QUERY} from '../sanity/lib/queries'
-import type {SETTINGS_QUERY_RESULT} from '../sanity/sanity.types'
+import {LAYOUT_QUERY} from '../sanity/lib/queries'
+import type {LAYOUT_QUERY_RESULT} from '../sanity/sanity.types'
 import '../styles/global.css'
 
 type SeoProps = import('../components/Seo.astro').Props
@@ -27,22 +31,13 @@ interface Props {
 const {title, description, image, seo, noindex} = Astro.props
 const draftMode = isDraftMode(Astro)
 
-const {data: settings} = await loadQuery<SETTINGS_QUERY_RESULT>({
-  query: SETTINGS_QUERY,
+const {data} = await loadQuery<LAYOUT_QUERY_RESULT>({
+  query: LAYOUT_QUERY,
   ...getDraftModeProps(Astro),
 })
 
+const {settings, treatments, practitioners, courses} = data
 const siteName = stegaClean(settings?.title) || 'Askim Helse'
-
-// Placeholder header and footer. The real ones (logo, mobile menu, «Bestill time») come in task 4.
-const navigation = [
-  {label: 'Behandlinger', href: '/behandlinger'},
-  {label: 'Priser', href: '/priser'},
-  {label: 'Om oss', href: '/om-oss'},
-  {label: 'Kurs', href: '/kurs'},
-  {label: 'Kontakt oss', href: '/kontakt-oss'},
-]
-const currentPath = Astro.url.pathname
 ---
 
 <!doctype html>
@@ -67,59 +62,15 @@ const currentPath = Astro.url.pathname
   <body class="flex min-h-dvh flex-col">
     <a href="#main" class="skip-link">Hopp til innholdet</a>
 
-    <header class="border-b border-border">
-      <div class="container-page flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-4">
-        <a href="/" class="font-heading text-xl font-bold text-navy no-underline">{siteName}</a>
-        <nav aria-label="Hovedmeny">
-          <ul class="flex flex-wrap gap-x-6 gap-y-1">
-            {
-              navigation.map((item) => (
-                <li>
-                  <a
-                    href={item.href}
-                    class="inline-flex min-h-11 items-center font-medium no-underline hover:underline aria-[current=page]:underline"
-                    aria-current={currentPath === item.href || currentPath.startsWith(`${item.href}/`) ? 'page' : undefined}
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-        </nav>
-      </div>
-    </header>
+    <SiteHeader siteName={siteName} phone={settings?.phone} />
 
-    <main id="main" tabindex="-1" class="container-page flex-1 py-10 focus:outline-none">
+    <main id="main" tabindex="-1" class="flex-1 focus:outline-none">
       <slot />
     </main>
 
-    <footer class="on-dark bg-navy-dark text-on-dark-muted">
-      <div class="container-page grid gap-2 py-10 [&_a]:text-white">
-        <p class="font-heading text-lg font-semibold text-white">{siteName}</p>
-        {
-          settings?.address && (
-            <p>
-              {settings.address.street}, {settings.address.postalCode} {settings.address.city}
-            </p>
-          )
-        }
-        {
-          settings?.phone && (
-            <p>
-              <a href={`tel:${stegaClean(settings.phone).replace(/\s/g, '')}`}>{settings.phone}</a>
-            </p>
-          )
-        }
-        {
-          settings?.email && (
-            <p>
-              <a href={`mailto:${stegaClean(settings.email)}`}>{settings.email}</a>
-            </p>
-          )
-        }
-      </div>
-    </footer>
+    <SiteFooter siteName={siteName} settings={settings} treatments={treatments} />
+    <BookingDialog practitioners={practitioners} courses={courses} />
+    <DialogScript />
 
     <VisualEditing enabled={draftMode} />
     {draftMode && <DisableDraftMode />}

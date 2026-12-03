@@ -10,6 +10,7 @@ const formatPrice = (price: number | null | undefined) => (price == null ? '' : 
 ---
 
 <BaseLayout title={page?.heading} seo={page?.seo}>
+  <div class="container-page py-10">
   <h1>{page?.heading}</h1>
   {page?.groups?.map((group) => (
     <section>
@@ -25,4 +26,5 @@ const formatPrice = (price: number | null | undefined) => (price == null ? '' : 
     </section>
   ))}
   {page?.footnote && <p>{page.footnote}</p>}
+  </div>
 </BaseLayout>

@@ -11,6 +11,7 @@ const {page, employees} = data
 ---
 
 <BaseLayout title="Om oss" seo={page?.seo}>
+  <div class="container-page py-10">
   <h1>{page?.heading}</h1>
   <PortableText value={page?.body} />
 
@@ -22,4 +23,5 @@ const {page, employees} = data
       <PortableText value={employee.bio} />
     </article>
   ))}
+  </div>
 </BaseLayout>

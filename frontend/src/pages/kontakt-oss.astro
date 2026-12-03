@@ -12,6 +12,7 @@ const {page, employees} = data
 ---
 
 <BaseLayout title={page?.heading} seo={page?.seo}>
+  <div class="container-page py-10">
   <h1>{page?.heading}</h1>
   <PortableText value={page?.intro} />
 
@@ -21,4 +22,5 @@ const {page, employees} = data
     </ul>
   )}
   <!-- TODO: map embed (privacy-friendly, loaded on click) is decided in the design phase. -->
+  </div>
 </BaseLayout>

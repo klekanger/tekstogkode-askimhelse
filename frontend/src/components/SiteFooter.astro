@@ -1,0 +1,136 @@
+---
+import {stegaClean} from '@sanity/client/stega'
+import Logo from '../assets/logo.svg'
+import {formatPhone, telHref} from '../lib/navigation'
+import type {LAYOUT_QUERY_RESULT} from '../sanity/sanity.types'
+
+interface Props {
+  siteName: string
+  settings: LAYOUT_QUERY_RESULT['settings']
+  treatments: LAYOUT_QUERY_RESULT['treatments']
+}
+
+const {siteName, settings, treatments} = Astro.props
+const phone = stegaClean(settings?.phone ?? '')
+const email = stegaClean(settings?.email ?? '')
+const address = settings?.address
+const city = stegaClean(address?.city ?? '') || 'Askim'
+
+const clinicLinks = [
+  {label: 'Om oss', href: '/om-oss'},
+  {label: 'Priser', href: '/priser'},
+  {label: 'Kurs og trening', href: '/kurs'},
+  {label: 'Personvern', href: '/personvern'},
+]
+const social = [
+  {label: 'Facebook', href: stegaClean(settings?.facebookUrl ?? '')},
+  {label: 'Instagram', href: stegaClean(settings?.instagramUrl ?? '')},
+].filter((link) => link.href)
+---
+
+<footer class="on-dark bg-navy-dark text-[0.9375rem] text-on-dark-muted">
+  <div class="container-page grid gap-10 pt-16 pb-8 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="flex flex-col gap-4">
+      <Logo class="h-13 w-auto self-start text-white" role="img" aria-label={siteName} />
+      <p>Tverrfaglig klinikk i sentrum av {city}.</p>
+    </div>
+
+    {
+      treatments.length > 0 && (
+        <nav aria-labelledby="footer-treatments">
+          <h2 id="footer-treatments" class="footer-heading">Behandlinger</h2>
+          <ul class="footer-list">
+            {treatments.map((t) => (
+              <li>
+                <a href={`/behandlinger/${t.slug}`}>{t.name}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+
+    <nav aria-labelledby="footer-clinic">
+      <h2 id="footer-clinic" class="footer-heading">{siteName}</h2>
+      <ul class="footer-list">
+        {
+          clinicLinks.map((link) => (
+            <li>
+              <a href={link.href}>{link.label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div>
+      <h2 class="footer-heading">Kontakt</h2>
+      <ul class="footer-list">
+        {
+          address?.street && (
+            <li>
+              {address.street}, {address.postalCode} {address.city}
+            </li>
+          )
+        }
+        {
+          phone && (
+            <li>
+              <a href={telHref(phone)}>{formatPhone(phone)}</a>
+            </li>
+          )
+        }
+        {
+          email && (
+            <li>
+              <a href={`mailto:${email}`}>{settings?.email}</a>
+            </li>
+          )
+        }
+        {
+          social.map((link) => (
+            <li>
+              <a href={link.href} target="_blank" rel="noopener">
+                {link.label}
+                <span class="sr-only">(åpnes i ny fane)</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+
+  <div class="container-page border-t border-white/15 py-6 text-sm">
+    <p>© {new Date().getFullYear()} {siteName}</p>
+  </div>
+</footer>
+
+<style>
+  .footer-heading {
+    margin-bottom: 0.75rem;
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .footer-list {
+    display: grid;
+    gap: 0.25rem;
+
+    & a {
+      display: inline-flex;
+      min-height: 2rem;
+      align-items: center;
+      color: var(--color-on-dark-muted);
+      text-decoration: none;
+
+      &:hover {
+        color: #fff;
+        text-decoration: underline;
+      }
+    }
+  }
+</style>
