@@ -1,4 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["arn1"]
+  "regions": [
+    "arn1"
+  ],
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/hjem",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/vare-retningslinjer-for-informasjonskapsler",
+      "destination": "/personvern",
+      "permanent": true
+    }
+  ]
 }

@@ -1,11 +1,14 @@
 ---
 import {stegaClean} from '@sanity/client/stega'
 import Breadcrumbs from '../../components/Breadcrumbs.astro'
+import JsonLd from '../../components/JsonLd.astro'
 import PortableText from '../../components/PortableText.astro'
 import SanityImage from '../../components/SanityImage.astro'
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import {bookingSystemName, treatmentBooking} from '../../lib/booking'
 import {excerpt} from '../../lib/format'
+import {faq, treatment as treatmentData} from '../../lib/structured-data'
+import {urlFor} from '../../sanity/lib/image'
 import {getDraftModeProps} from '../../sanity/lib/draft-mode'
 import {loadQuery} from '../../sanity/lib/load-query'
 import {TREATMENT_QUERY} from '../../sanity/lib/queries'
@@ -33,14 +36,31 @@ const formatPrice = (price: number) => `${price.toLocaleString('nb-NO')} kr`
 const plainBody = (treatment.body ?? [])
   .flatMap((block) => ('children' in block ? (block.children ?? []).map((c) => c.text ?? '') : []))
   .join(' ')
+const site = Astro.site ?? new URL(Astro.url.origin)
+const description = treatment.summary ?? excerpt(plainBody, 160)
+const structuredData = [
+  treatmentData(
+    {
+      name: treatment.name,
+      description,
+      url: new URL(`/behandlinger/${treatment.slug}`, site),
+      image: treatment.image?.asset ? urlFor(treatment.image).width(1200).height(900).fit('crop').format('jpg').url() : undefined,
+      prices: prices.flatMap((group) => (group.items ?? []).map((item) => ({label: item.label, price: item.price}))),
+    },
+    site,
+  ),
+  ...(treatment.faq?.length ? [faq(treatment.faq)] : []),
+]
 ---
 
 <BaseLayout
   title={treatment.name}
-  description={treatment.summary ?? excerpt(plainBody, 160)}
+  description={description}
   image={treatment.image}
   seo={treatment.seo}
 >
+  <JsonLd data={structuredData} />
+
   <!-- Intro -->
   <section class="bg-surface">
     <div class="container-page pt-8 pb-12 lg:pt-10 lg:pb-16">
