@@ -1,23 +1,269 @@
 /*
- * Placeholder styles for the scaffold. Design tokens (colors, type scale, spacing)
- * are defined in the design phase and replace this file.
+ * Design tokens and base styles (docs/standards.md → Styling).
+ * Nothing else in the codebase defines colours, fonts or radii.
  */
-:root {
-  color-scheme: light;
-  font-family: system-ui, sans-serif;
-  line-height: 1.6;
+@import 'tailwindcss';
+
+@theme {
+  /* Palette A. Contrast against white: navy 15.5:1, red 5.5:1, muted 5.9:1. */
+  --color-navy: #152248;
+  --color-navy-dark: #131e3c;
+  --color-red: #cf1d22;
+  --color-ink: #2b3348;
+  --color-ink-soft: #3a4256;
+  --color-muted: #5b6478;
+  --color-surface: #eef3f6;
+  --color-border: #dfe5ec;
+  /* Light text on navy-dark (footer): 10.8:1. */
+  --color-on-dark-muted: #c9d2e3;
+
+  /* Fonts come from the Astro Fonts API (astro.config.mjs), self-hosted. */
+  --font-heading: var(--font-asap);
+  --font-sans: var(--font-inter);
+
+  --radius-card: 1.5rem;
+  --radius-card-lg: 1.75rem;
+  --radius-pill: 9999px;
+
+  /* Fluid type scale, 320 px → 1280 px viewport. */
+  --text-display: clamp(2.25rem, 1.6rem + 3.2vw, 3.75rem);
+  --text-display--line-height: 1.08;
+  --text-h1: clamp(2rem, 1.6rem + 2vw, 3rem);
+  --text-h1--line-height: 1.12;
+  --text-h2: clamp(1.5rem, 1.3rem + 1vw, 2.125rem);
+  --text-h2--line-height: 1.2;
+  --text-h3: clamp(1.1875rem, 1.1rem + 0.4vw, 1.4375rem);
+  --text-h3--line-height: 1.3;
+  --text-lead: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  --text-lead--line-height: 1.6;
+
+  --container-page: 76rem;
+  --container-prose: 42rem;
 }
 
-body {
-  margin: 0 auto;
-  max-width: 60rem;
-  padding: 0 1rem;
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    background-color: #fff;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-navy);
+    font-family: var(--font-heading);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--text-h1);
+    line-height: var(--text-h1--line-height);
+    font-weight: 700;
+  }
+
+  h2 {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+
+  h3 {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: var(--color-navy);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* One focus style for everything interactive (WCAG 2.4.7, 2.4.13). */
+  :focus-visible {
+    outline: 3px solid var(--color-navy);
+    outline-offset: 3px;
+    border-radius: 0.25rem;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: #fff;
+  }
+
+  img,
+  svg,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
-.site-header nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0;
-  list-style: none;
+@layer components {
+  /* Page width with a 16 px gutter on phones. */
+  .container-page {
+    width: 100%;
+    max-width: var(--container-page);
+    margin-inline: auto;
+    padding-inline: 1rem;
+
+    @media (width >= 48rem) {
+      padding-inline: 2rem;
+    }
+  }
+
+  .skip-link {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 100;
+    padding: 0.75rem 1.25rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-navy);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-200%);
+
+    &:focus-visible {
+      transform: none;
+      outline-color: var(--color-red);
+    }
+  }
+
+  /* Pill buttons, at least 44×44 px (WCAG 2.5.8). */
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.5rem;
+    border: 2px solid transparent;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 150ms,
+      border-color 150ms,
+      color 150ms;
+  }
+
+  .btn-primary {
+    background: var(--color-red);
+    color: #fff;
+
+    &:hover {
+      background: #b3181d;
+    }
+  }
+
+  .btn-secondary {
+    border-color: var(--color-navy);
+    color: var(--color-navy);
+
+    &:hover {
+      background: var(--color-navy);
+      color: #fff;
+    }
+  }
+
+  .card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: #fff;
+  }
+
+  /*
+   * Rich text from Sanity. Replaces the Tailwind Typography plugin (docs/standards.md).
+   * Portable Text only allows H2, H3, lists, bold, italic and links.
+   */
+  .prose {
+    max-width: var(--container-prose);
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+
+    & > * + * {
+      margin-top: 1.1em;
+    }
+
+    & h2 {
+      margin-top: 1.8em;
+    }
+
+    & h3 {
+      margin-top: 1.5em;
+    }
+
+    & h2 + *,
+    & h3 + * {
+      margin-top: 0.6em;
+    }
+
+    & > :first-child {
+      margin-top: 0;
+    }
+
+    & ul,
+    & ol {
+      padding-left: 1.4em;
+    }
+
+    & ul {
+      list-style: disc;
+    }
+
+    & ol {
+      list-style: decimal;
+    }
+
+    & li + li {
+      margin-top: 0.4em;
+    }
+
+    & li::marker {
+      color: var(--color-navy);
+    }
+
+    & strong {
+      color: var(--color-ink);
+      font-weight: 600;
+    }
+
+    & a {
+      font-weight: 500;
+      text-decoration-line: underline;
+    }
+  }
 }

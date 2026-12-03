@@ -1,20 +1,30 @@
 ---
 import {stegaClean} from '@sanity/client/stega'
 import {VisualEditing} from '@sanity/astro/visual-editing'
+import {Font} from 'astro:assets'
 import DisableDraftMode from '../components/DisableDraftMode.astro'
+import Seo from '../components/Seo.astro'
 import {getDraftModeProps, isDraftMode} from '../sanity/lib/draft-mode'
-import {urlFor} from '../sanity/lib/image'
 import {loadQuery} from '../sanity/lib/load-query'
 import {SETTINGS_QUERY} from '../sanity/lib/queries'
 import type {SETTINGS_QUERY_RESULT} from '../sanity/sanity.types'
 import '../styles/global.css'
 
+type SeoProps = import('../components/Seo.astro').Props
+
 interface Props {
-  title?: string | null | undefined
-  seo?: {title?: string | null; description?: string | null} | null | undefined
+  /** The page's own name. Leave out on the home page. */
+  title?: SeoProps['title']
+  /** Fallback meta description, e.g. a summary. */
+  description?: SeoProps['description']
+  /** Fallback share image. */
+  image?: SeoProps['image']
+  /** The page's «SEO» tab. */
+  seo?: SeoProps['seo']
+  noindex?: boolean
 }
 
-const {title, seo} = Astro.props
+const {title, description, image, seo, noindex} = Astro.props
 const draftMode = isDraftMode(Astro)
 
 const {data: settings} = await loadQuery<SETTINGS_QUERY_RESULT>({
@@ -22,23 +32,17 @@ const {data: settings} = await loadQuery<SETTINGS_QUERY_RESULT>({
   ...getDraftModeProps(Astro),
 })
 
-// Stega characters must never end up in <head>.
 const siteName = stegaClean(settings?.title) || 'Askim Helse'
-const pageTitle = stegaClean(seo?.title) || (title ? `${stegaClean(title)} | ${siteName}` : siteName)
-const description = stegaClean(seo?.description) || stegaClean(settings?.description) || undefined
-const shareImage = settings?.defaultShareImage?.asset
-  ? urlFor(settings.defaultShareImage).width(1200).height(630).url()
-  : undefined
-const canonical = new URL(Astro.url.pathname, Astro.site)
 
-// TODO: final navigation is decided in the design phase.
+// Placeholder header and footer. The real ones (logo, mobile menu, «Bestill time») come in task 4.
 const navigation = [
-  {label: 'Om oss', href: '/om-oss'},
   {label: 'Behandlinger', href: '/behandlinger'},
   {label: 'Priser', href: '/priser'},
+  {label: 'Om oss', href: '/om-oss'},
   {label: 'Kurs', href: '/kurs'},
   {label: 'Kontakt oss', href: '/kontakt-oss'},
 ]
+const currentPath = Astro.url.pathname
 ---
 
 <!doctype html>
@@ -47,36 +51,74 @@ const navigation = [
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>{pageTitle}</title>
-    {description && <meta name="description" content={description} />}
-    <link rel="canonical" href={canonical} />
-    <meta property="og:title" content={pageTitle} />
-    <meta property="og:type" content="website" />
-    <meta property="og:locale" content="nb_NO" />
-    {description && <meta property="og:description" content={description} />}
-    {shareImage && <meta property="og:image" content={shareImage} />}
-    {draftMode && <meta name="robots" content="noindex" />}
+    <Font cssVariable="--font-inter" preload={[{weight: 400, style: 'normal', subset: 'latin'}]} />
+    <Font cssVariable="--font-asap" preload={[{weight: 600, style: 'normal', subset: 'latin'}]} />
+    <Seo
+      siteName={siteName}
+      title={title}
+      description={description}
+      image={image}
+      seo={seo}
+      siteDescription={settings?.description}
+      defaultImage={settings?.defaultShareImage}
+      noindex={noindex}
+    />
   </head>
-  <body>
-    <header class="site-header">
-      <a href="/" class="site-header__logo">{settings?.title ?? 'Askim Helse'}</a>
-      <nav aria-label="Hovedmeny">
-        <ul>
-          {navigation.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
-        </ul>
-      </nav>
+  <body class="flex min-h-dvh flex-col">
+    <a href="#main" class="skip-link">Hopp til innholdet</a>
+
+    <header class="border-b border-border">
+      <div class="container-page flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-4">
+        <a href="/" class="font-heading text-xl font-bold text-navy no-underline">{siteName}</a>
+        <nav aria-label="Hovedmeny">
+          <ul class="flex flex-wrap gap-x-6 gap-y-1">
+            {
+              navigation.map((item) => (
+                <li>
+                  <a
+                    href={item.href}
+                    class="inline-flex min-h-11 items-center font-medium no-underline hover:underline aria-[current=page]:underline"
+                    aria-current={currentPath === item.href || currentPath.startsWith(`${item.href}/`) ? 'page' : undefined}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </div>
     </header>
 
-    <main>
+    <main id="main" tabindex="-1" class="container-page flex-1 py-10 focus:outline-none">
       <slot />
     </main>
 
-    <footer class="site-footer">
-      {settings?.address && (
-        <p>{settings.address.street}, {settings.address.postalCode} {settings.address.city}</p>
-      )}
-      {settings?.phone && <p><a href={`tel:${stegaClean(settings.phone).replace(/\s/g, '')}`}>{settings.phone}</a></p>}
-      {settings?.email && <p><a href={`mailto:${stegaClean(settings.email)}`}>{settings.email}</a></p>}
+    <footer class="on-dark bg-navy-dark text-on-dark-muted">
+      <div class="container-page grid gap-2 py-10 [&_a]:text-white">
+        <p class="font-heading text-lg font-semibold text-white">{siteName}</p>
+        {
+          settings?.address && (
+            <p>
+              {settings.address.street}, {settings.address.postalCode} {settings.address.city}
+            </p>
+          )
+        }
+        {
+          settings?.phone && (
+            <p>
+              <a href={`tel:${stegaClean(settings.phone).replace(/\s/g, '')}`}>{settings.phone}</a>
+            </p>
+          )
+        }
+        {
+          settings?.email && (
+            <p>
+              <a href={`mailto:${stegaClean(settings.email)}`}>{settings.email}</a>
+            </p>
+          )
+        }
+      </div>
     </footer>
 
     <VisualEditing enabled={draftMode} />
