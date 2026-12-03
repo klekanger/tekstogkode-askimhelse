@@ -65,6 +65,9 @@ In GitHub Actions, `CI` runs the type checks and the build on every pull request
 
 ## Deploying to Vercel
 
+For the move from WordPress (content still to do, DNS, email, Search Console), see [`docs/launch-checklist.md`](docs/launch-checklist.md).
+
+
 The frontend runs on Vercel with `@astrojs/vercel` (ADR 0001). One-time project setup:
 
 1. Import the repo in Vercel. Set **Root Directory** to `frontend`; the framework is detected as Astro.
@@ -80,7 +83,7 @@ The frontend runs on Vercel with `@astrojs/vercel` (ADR 0001). One-time project 
    | `PREVIEW_HOST` | Production | the editors' preview hostname, e.g. `forhandsvisning.askimhelse.no` |
 
 3. Add the production domain and the preview hostname to the project. Both serve the same deployment.
-4. Add every frontend origin to Sanity CORS with credentials: `pnpm exec sanity cors add <origin> --credentials` (from `studio/`).
+4. Add the frontend origins to Sanity CORS (from `studio/`): the preview host with credentials (`pnpm exec sanity cors add <origin> --credentials`), the public host without (`pnpm exec sanity cors add <origin>`).
 5. Put `SANITY_STUDIO_PREVIEW_URL="https://askimhelse-preview.vercel.app"` in `studio/.env.production` (it is baked into the Studio build), then run `pnpm --filter studio deploy`. Studio is served at https://askimhelse.sanity.studio.
 
 ### Caching and the preview host
