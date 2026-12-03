@@ -1,10 +1,14 @@
 ---
-/** «Forside / Behandlinger / Osteopati». The last item is the current page and isn't a link. */
+/** «Forside / Behandlinger / Osteopati». The last item is the current page and isn't a link. Also printed as a `BreadcrumbList`. */
+import {breadcrumbs} from '../lib/structured-data'
+import JsonLd from './JsonLd.astro'
+
 interface Props {
   items: {label: string; href?: string}[]
 }
 
 const {items} = Astro.props
+const site = Astro.site ?? new URL(Astro.url.origin)
 ---
 
 <nav aria-label="Brødsmuler" class="mb-7 text-[0.9375rem] text-muted">
@@ -27,3 +31,4 @@ const {items} = Astro.props
     }
   </ol>
 </nav>
+<JsonLd data={breadcrumbs(items, site, Astro.url)} />

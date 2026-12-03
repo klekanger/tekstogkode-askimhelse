@@ -1,12 +1,15 @@
 ---
 import {stegaClean} from '@sanity/client/stega'
 import Breadcrumbs from '../components/Breadcrumbs.astro'
+import JsonLd from '../components/JsonLd.astro'
 import PortableText from '../components/PortableText.astro'
 import SanityImage from '../components/SanityImage.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import {bookingSystemName} from '../lib/booking'
 import {excerpt, firstName} from '../lib/format'
 import {formatPhone, telHref} from '../lib/navigation'
+import {person} from '../lib/structured-data'
+import {urlFor} from '../sanity/lib/image'
 import {getDraftModeProps} from '../sanity/lib/draft-mode'
 import {loadQuery} from '../sanity/lib/load-query'
 import {ABOUT_QUERY} from '../sanity/lib/queries'
@@ -30,9 +33,27 @@ const plain = (blocks: unknown) =>
     .map((block) => (block.children ?? []).map((child) => child.text ?? '').join(''))
     .join(' ')
 const recruitment = page?.recruitment
+
+const site = Astro.site ?? new URL(Astro.url.origin)
+const people = employees.map((e) =>
+  person(
+    {
+      name: e.name,
+      role: e.role,
+      description: e.shortBio ?? excerpt(plain(e.bio), 300),
+      url: new URL(`/om-oss${e.slug ? `#${e.slug}` : ''}`, site),
+      image: e.image?.asset ? urlFor(e.image).width(600).height(750).fit('crop').format('jpg').url() : undefined,
+      telephone: e.phone,
+      email: e.email,
+    },
+    site,
+  ),
+)
 ---
 
 <BaseLayout title="Om oss" description={page?.summary} image={page?.image} seo={page?.seo}>
+  {people.length > 0 && <JsonLd data={people} />}
+
   <!-- Intro -->
   <section class="bg-surface">
     <div class="container-page pt-8 pb-12 lg:pt-10 lg:pb-18">

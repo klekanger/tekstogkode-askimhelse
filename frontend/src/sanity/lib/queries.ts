@@ -24,6 +24,10 @@ export const LAYOUT_QUERY = defineQuery(`{
     address,
     facebookUrl,
     instagramUrl,
+    mapsUrl,
+    geo,
+    openingHours[] {_key, days, opens, closes},
+    paymentMethods,
     defaultShareImage {${imageFields}}
   },
   "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {
@@ -157,4 +161,12 @@ export const PRIVACY_QUERY = defineQuery(`{
   "page": *[_type == "page" && slug.current == "personvern"][0] {_id, title, body, ${seoFields}},
   "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {title, phone, email, address},
   "bookingUrls": *[_type == "employee" && visible != false && defined(bookingUrl)].bookingUrl
+}`)
+
+/** Everything with its own URL, for /sitemap.xml. */
+export const SITEMAP_QUERY = defineQuery(`{
+  "singletons": *[_id in ["homePage", "treatmentsPage", "priceList", "aboutPage", "contactPage"]] {_id, _updatedAt},
+  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt},
+  "courses": *[_type == "course" && visible != false] {_updatedAt},
+  "pages": *[_type == "page" && defined(slug.current)] {"slug": slug.current, _updatedAt}
 }`)

@@ -5,10 +5,13 @@ import {Font} from 'astro:assets'
 import BookingDialog from '../components/BookingDialog.astro'
 import DialogScript from '../components/DialogScript.astro'
 import DisableDraftMode from '../components/DisableDraftMode.astro'
+import JsonLd from '../components/JsonLd.astro'
 import Seo from '../components/Seo.astro'
 import SiteFooter from '../components/SiteFooter.astro'
 import SiteHeader from '../components/SiteHeader.astro'
+import {clinic} from '../lib/structured-data'
 import {getDraftModeProps, isDraftMode} from '../sanity/lib/draft-mode'
+import {urlFor} from '../sanity/lib/image'
 import {loadQuery} from '../sanity/lib/load-query'
 import {LAYOUT_QUERY} from '../sanity/lib/queries'
 import type {LAYOUT_QUERY_RESULT} from '../sanity/sanity.types'
@@ -38,6 +41,10 @@ const {data} = await loadQuery<LAYOUT_QUERY_RESULT>({
 
 const {settings, treatments, practitioners, courses} = data
 const siteName = stegaClean(settings?.title) || 'Askim Helse'
+const site = Astro.site ?? new URL(Astro.url.origin)
+const clinicImage = settings?.defaultShareImage?.asset
+  ? urlFor(settings.defaultShareImage).width(1200).height(630).fit('crop').format('jpg').url()
+  : undefined
 ---
 
 <!doctype html>
@@ -58,6 +65,7 @@ const siteName = stegaClean(settings?.title) || 'Askim Helse'
       defaultImage={settings?.defaultShareImage}
       noindex={noindex}
     />
+    <JsonLd data={clinic(settings, site, clinicImage)} />
   </head>
   <body class="flex min-h-dvh flex-col">
     <a href="#main" class="skip-link">Hopp til innholdet</a>

@@ -1,10 +1,12 @@
 ---
 import {stegaClean} from '@sanity/client/stega'
+import JsonLd from '../components/JsonLd.astro'
 import PageHeader from '../components/PageHeader.astro'
 import PortableText from '../components/PortableText.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
-import {firstName, formatLongDate, todayInNorway} from '../lib/format'
+import {excerpt, firstName, formatLongDate, todayInNorway} from '../lib/format'
 import {formatPhone, telHref} from '../lib/navigation'
+import {course as courseData} from '../lib/structured-data'
 import {getDraftModeProps} from '../sanity/lib/draft-mode'
 import {loadQuery} from '../sanity/lib/load-query'
 import {COURSES_QUERY} from '../sanity/lib/queries'
@@ -20,9 +22,27 @@ const courses = data.courses.map((course) => {
   const instructors = [...new Map((course.sessions ?? []).flatMap((s) => (s.instructor ? [[s.instructor._id, s.instructor]] as const : []))).values()]
   return {...course, sessions, instructors}
 })
+
+const site = Astro.site ?? new URL(Astro.url.origin)
+const plainText = (blocks: unknown) =>
+  ((blocks as {children?: {text?: string}[]}[] | null) ?? []).map((b) => (b.children ?? []).map((c) => c.text ?? '').join('')).join(' ')
+const structuredData = courses.map((c) =>
+  courseData(
+    {
+      name: c.title,
+      description: excerpt(plainText(c.body), 300) || undefined,
+      url: new URL(`/kurs${c.slug ? `#${c.slug}` : ''}`, site),
+      price: c.price,
+      duration: c.duration,
+      sessions: c.sessions.map((s) => ({schedule: s.schedule, startDate: s.startDate, instructor: s.instructor?.name, fullyBooked: s.fullyBooked})),
+    },
+    site,
+  ),
+)
 ---
 
 <BaseLayout title={heading} description={data.intro}>
+  {structuredData.length > 0 && <JsonLd data={structuredData} />}
   <PageHeader heading={heading} lead={data.intro}>
       {
         courses.length > 1 && (

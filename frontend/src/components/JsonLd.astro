@@ -1,0 +1,12 @@
+---
+/** Prints JSON-LD. Stega encoding (from draft mode) is cleaned, and `<` is escaped so text can't close the script. */
+import {stegaClean} from '@sanity/client/stega'
+
+interface Props {
+  data: Record<string, unknown> | Record<string, unknown>[]
+}
+
+const json = JSON.stringify(stegaClean(Astro.props.data)).replace(/</g, '\\u003c')
+---
+
+<script is:inline type="application/ld+json" set:html={json} />
