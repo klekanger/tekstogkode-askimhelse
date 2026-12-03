@@ -1,0 +1,38 @@
+/** Formatting for site copy, in Norwegian. */
+
+const NUMBER_WORDS = ['null', 'én', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti', 'elleve', 'tolv']
+
+/** 6 → «seks». Numbers above twelve stay as digits, as in Norwegian style guides. */
+export function numberWord(n: number): string {
+  return NUMBER_WORDS[n] ?? String(n)
+}
+
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** Shortens text to at most `max` characters at a word boundary, ending in «…». */
+export function excerpt(text: string | null | undefined, max = 150): string {
+  const clean = (text ?? '').replace(/\s+/g, ' ').trim()
+  if (clean.length <= max) return clean
+  const cut = clean.slice(0, max - 1)
+  return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,.;:–-]+$/, '')}…`
+}
+
+/** «Marlén Torp Lilleng» → «Marlén». */
+export function firstName(name: string | null | undefined): string {
+  return (name ?? '').trim().split(/\s+/)[0] ?? ''
+}
+
+const longDate = new Intl.DateTimeFormat('nb-NO', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})
+
+/** «2026-08-26» → «onsdag 26. august 2026». Parsed as a calendar date, so the time zone can't shift the day. */
+export function formatLongDate(date: string): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return longDate.format(new Date(Date.UTC(y!, m! - 1, d!, 12)))
+}
+
+/** Today's date in Norway as «YYYY-MM-DD», for comparing with Sanity `date` fields. */
+export function todayInNorway(): string {
+  return new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Oslo'}).format(new Date())
+}

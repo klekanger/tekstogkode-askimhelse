@@ -1,0 +1,57 @@
+---
+/**
+ * Responsive image from Sanity (docs/standards.md → SEO): `srcset`, `sizes`, explicit width and height,
+ * AVIF/WebP through `auto('format')`, and hotspot-aware cropping when `aspect` is set.
+ * Alt text comes from the image itself: empty when the editor marked it as decorative.
+ */
+import {stegaClean} from '@sanity/client/stega'
+import type {HTMLAttributes} from 'astro/types'
+import {urlFor} from '../sanity/lib/image'
+
+interface SanityImageValue {
+  asset?: {_id: string; metadata?: {dimensions?: {width?: number | null; height?: number | null} | null} | null} | null
+  alt?: string | null
+  decorative?: boolean | null
+  hotspot?: unknown
+  crop?: unknown
+}
+
+interface Props extends Omit<HTMLAttributes<'img'>, 'src' | 'srcset' | 'sizes' | 'alt' | 'width' | 'height'> {
+  image: SanityImageValue | null | undefined
+  /** Widths in the srcset, smallest first. */
+  widths: number[]
+  sizes: string
+  /** Width / height. Omit to keep the original proportions. */
+  aspect?: number
+  /** The LCP image: loads eagerly with high priority. */
+  priority?: boolean
+}
+
+const {image, widths, sizes, aspect, priority = false, ...attrs} = Astro.props
+const dimensions = image?.asset?.metadata?.dimensions
+const ratio = aspect ?? (dimensions?.width && dimensions?.height ? dimensions.width / dimensions.height : 4 / 3)
+
+const source = (w: number) => {
+  const builder = urlFor(image as Parameters<typeof urlFor>[0]).width(w)
+  return (aspect ? builder.height(Math.round(w / ratio)).fit('crop') : builder).url()
+}
+const largest = widths.at(-1)!
+const alt = image?.decorative ? '' : stegaClean(image?.alt ?? '')
+---
+
+{
+  image?.asset && (
+    <img
+      src={source(largest)}
+      srcset={widths.map((w) => `${source(w)} ${w}w`).join(', ')}
+      sizes={sizes}
+      width={largest}
+      height={Math.round(largest / ratio)}
+      alt={alt}
+      loading={priority ? 'eager' : 'lazy'}
+      fetchpriority={priority ? 'high' : undefined}
+      decoding={priority ? 'sync' : 'async'}
+      {...attrs}
+    />
+  )
+}
