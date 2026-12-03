@@ -49,6 +49,7 @@ export const blockContent = defineType({
 
 /**
  * Image field with hotspot and alt text.
+ * Alt text is required unless the editor marks the image as decorative (WCAG 1.1.1).
  * A plain `image` field (not a named type), so values are stored with `_type: 'image'`.
  */
 export const imageField = (name: string, title: string, extra: {group?: string; description?: string} = {}) =>
@@ -64,7 +65,20 @@ export const imageField = (name: string, title: string, extra: {group?: string; 
         title: 'Beskrivelse av bildet',
         description: 'Kort beskrivelse for skjermlesere og søkemotorer, f.eks. «Behandlingsrom med benk».',
         type: 'string',
-        validation: (rule) => rule.warning().required(),
+        hidden: ({parent}) => parent?.decorative === true,
+        validation: (rule) =>
+          rule.custom((alt, context) => {
+            const image = context.parent as {asset?: unknown; decorative?: boolean} | undefined
+            if (!image?.asset || image.decorative) return true
+            return alt?.trim() ? true : 'Skriv en beskrivelse, eller kryss av for at bildet er pynt.'
+          }),
+      }),
+      defineField({
+        name: 'decorative',
+        title: 'Bildet er bare pynt',
+        description: 'Kryss av hvis bildet ikke gir informasjon. Skjermlesere hopper da over det.',
+        type: 'boolean',
+        initialValue: false,
       }),
     ],
   })

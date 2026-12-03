@@ -162,10 +162,11 @@ const $courses = await loadPage('kurs')
 const $contact = await loadPage('kontakt-oss')
 
 // --- Site settings ---------------------------------------------------------
+// Booking links by profession label ("Osteopat" → URL). Moved onto each practitioner below (ADR 0004).
+const bookingLinks = new Map<string, string>()
 {
   const mapsLink = $home('a[href*="google.com/maps"], a[href*="goo.gl/maps"]').first()
   const addressMatch = clean(mapsLink.text()).match(/^(.*?)\s+(\d{4})\s+(.+)$/)
-  const bookingLinks = new Map<string, string>()
   $home('a.icoLink2').each((_, a) => {
     const label = clean($home(a).text())
     const url = $home(a).attr('href')
@@ -178,6 +179,12 @@ const $contact = await loadPage('kontakt-oss')
       warn(`The booking links ${links.map(([l]) => `"${l}"`).join(' and ')} point to the same URL (${url}). Is that correct?`)
     }
   }
+
+  // Coordinates from the Maps link ("…!3d59.58!4d11.15" is the pin, "@59.58,11.15" the map centre)
+  const mapsHref = mapsLink.attr('href') ?? ''
+  const pin = mapsHref.match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/) ?? mapsHref.match(/@(-?[\d.]+),(-?[\d.]+)/)
+  if (!pin) warn('Found no coordinates in the Google Maps link. Set the map position in Settings.')
+  warn('The old site has no opening hours, cancellation policy or payment methods. Ask the clinic and fill them in under Settings.')
 
   docs.push({
     _id: 'siteSettings',
@@ -194,6 +201,7 @@ const $contact = await loadPage('kontakt-oss')
         }
       : undefined,
     mapsUrl: mapsLink.attr('href'),
+    ...(pin ? {geo: {_type: 'geopoint', lat: Number(pin[1]), lng: Number(pin[2])}} : {}),
     bookingLinks: [...bookingLinks].map(([label, url]) => ({_type: 'linkItem', _key: key(), label, url})),
     facebookUrl: $home('a[href*="facebook.com"]').first().attr('href'),
   })
@@ -207,7 +215,26 @@ const $contact = await loadPage('kontakt-oss')
 }
 
 // --- Employees (from the About page, compared with the home page) ------------------
-type Employee = Doc & {name: string; role: string; bio: Block[]}
+type Employee = Doc & {name: string; role: string; bio: Block[]; professions: string[]; bookingUrl?: string}
+
+/** Professions read from the role ("Osteopat og gruppetrening" → osteopat, trening). */
+function professionsFromRole(role: string): string[] {
+  const r = role.toLowerCase()
+  return [
+    /osteopat/.test(r) && 'osteopat',
+    /naprapat/.test(r) && 'naprapat',
+    /kognitiv/.test(r) && 'kognitiv-terapeut',
+    /trening/.test(r) && 'trening',
+  ].filter((p): p is string => Boolean(p))
+}
+
+/** The old site has one booking link per profession; give each practitioner the link for their main profession. */
+function bookingUrlFor(professions: string[]): string | undefined {
+  for (const p of professions) {
+    const url = [...bookingLinks].find(([label]) => slugify(label).startsWith(p.slice(0, 6)))?.[1]
+    if (url) return url
+  }
+}
 const employees: Employee[] = []
 {
   $about('.modal.modDesc').each((i, modal) => {
@@ -226,12 +253,18 @@ const employees: Employee[] = []
     const phone = contactText.match(/(?:telefon|tlf)\.?:?\s*([\d ]{8,})/i)?.[1]?.trim()
     const email = contactText.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0]
     const bioText = blocksToPlainText(bio)
+    const role = clean($m.find('.sc h5').first().text())
+    const professions = professionsFromRole(role)
+    if (!professions.length) warn(`${name}: could not tell the profession from the role "${role}". Set it in the Studio.`)
+    const bookingUrl = bookingUrlFor(professions)
     employees.push({
       _id: `employee-${slugify(name)}`,
       _type: 'employee',
       name,
       slug: slug(name),
-      role: clean($m.find('.sc h5').first().text()),
+      role,
+      professions,
+      ...(bookingUrl ? {bookingUrl} : {}),
       image: imageFromEl($m.find('.fBox img')),
       bio,
       ...(phone ? {phone} : {}),
@@ -268,6 +301,13 @@ const employees: Employee[] = []
     if (e && !e.email) e.email = address
   }
   for (const e of employees) if (!e.phone) warn(`No phone number found for ${e.name}.`)
+  for (const e of employees) {
+    if (e.bookingUrl) warn(`${e.name}: booking link set to ${e.bookingUrl} from the old «${e.professions[0]}» link. Confirm it is their own.`)
+    else warn(`${e.name}: no booking link found. Add it in the Studio before publishing changes.`)
+  }
+  const massorUrl = [...bookingLinks].find(([label]) => /mass/i.test(label))
+  if (massorUrl) warn(`The booking link "${massorUrl[0]}" (${massorUrl[1]}) has no practitioner and was not carried over.`)
+  warn('No practitioner has a short presentation (shortBio) yet. Write them for the «Om oss» cards.')
   docs.push(...employees)
 }
 
@@ -399,6 +439,17 @@ const employees: Employee[] = []
         }
       }
     })
+  // Link each price group to its treatment by name ("Osteopat" → osteopati, "Treningstime …" → gruppetrening)
+  const treatments = docs.filter((d) => d._type === 'treatment') as (Doc & {name: string})[]
+  for (const g of groups as (PriceGroup & {treatment?: Ref})[]) {
+    const stem = slugify(g.title).slice(0, 6)
+    const t =
+      treatments.find((t) => slugify(t.name).startsWith(stem)) ??
+      (/trening/i.test(g.title) ? treatments.find((t) => /trening/i.test(t.name)) : undefined)
+    if (t) g.treatment = ref(t._id)
+    else warn(`The price group "${g.title}" matches no treatment. Link it in the Studio.`)
+  }
+
   docs.push({
     _id: 'priceList',
     _type: 'priceList',
@@ -411,6 +462,14 @@ const employees: Employee[] = []
 }
 
 // --- Courses ----------------------------------------------------------------------
+/** "Oppstart onsdag 26.08.2026" → a real date; anything else is kept as a note. */
+function startFields(text: string): {startDate: string} | {startNote: string} {
+  const d = text.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/)
+  if (d) return {startDate: `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`}
+  const note = text.replace(/^oppstart\s*/i, '')
+  return {startNote: note.charAt(0).toUpperCase() + note.slice(1)}
+}
+
 {
   const blocks = htmlToBlocks($courses('.wpb-content-wrapper').contents())
   const lines = (b: Block) => blocksToPlainText([b]).split('\n').map(clean).filter(Boolean)
@@ -440,7 +499,7 @@ const employees: Employee[] = []
         _type: 'courseSession',
         _key: key(),
         schedule: m[1],
-        start: clean(m[2].replace(/fullbooket!?/i, '')),
+        ...startFields(clean(m[2].replace(/fullbooket!?/i, ''))),
         ...(instructor ? {instructor: ref(instructor._id)} : {}),
         fullyBooked: /fullbooket/i.test(m[2]),
       })
