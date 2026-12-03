@@ -1,38 +1,142 @@
 ---
+import {stegaClean} from '@sanity/client/stega'
+import PageHeader from '../components/PageHeader.astro'
 import PortableText from '../components/PortableText.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
+import {firstName, formatLongDate, todayInNorway} from '../lib/format'
+import {formatPhone, telHref} from '../lib/navigation'
 import {getDraftModeProps} from '../sanity/lib/draft-mode'
 import {loadQuery} from '../sanity/lib/load-query'
 import {COURSES_QUERY} from '../sanity/lib/queries'
 import type {COURSES_QUERY_RESULT} from '../sanity/sanity.types'
 
-const {data: courses} = await loadQuery<COURSES_QUERY_RESULT>({
-  query: COURSES_QUERY,
-  ...getDraftModeProps(Astro),
+const {data} = await loadQuery<COURSES_QUERY_RESULT>({query: COURSES_QUERY, ...getDraftModeProps(Astro)})
+const heading = 'Kurs og trening'
+const today = todayInNorway()
+
+const courses = data.courses.map((course) => {
+  const sessions = (course.sessions ?? []).filter((s) => !s.startDate || s.startDate >= today)
+  // One contact per instructor, for questions about the course.
+  const instructors = [...new Map((course.sessions ?? []).flatMap((s) => (s.instructor ? [[s.instructor._id, s.instructor]] as const : []))).values()]
+  return {...course, sessions, instructors}
 })
 ---
 
-<BaseLayout title="Kurs">
-  <div class="container-page py-10">
-  <h1>Kurs</h1>
-  {courses.map((course) => (
-    <section id={course.slug}>
-      <h2>{course.title}</h2>
-      <p>{course.duration} · {course.price},-</p>
-      <ul>
-        {course.sessions?.map((session) => (
-          <li>
-            {session.schedule}:{' '}
-            {session.startDate
-              ? `Oppstart ${new Date(session.startDate).toLocaleDateString('nb-NO', {day: 'numeric', month: 'long', year: 'numeric'})}`
-              : session.startNote}{' '}
-            {session.instructor && `(${session.instructor.name})`}
-            {session.fullyBooked && <strong> Fullbooket</strong>}
-          </li>
-        ))}
-      </ul>
-      <PortableText value={course.body} />
-    </section>
-  ))}
+<BaseLayout title={heading} description={data.intro}>
+  <PageHeader heading={heading} lead={data.intro}>
+      {
+        courses.length > 1 && (
+          <nav aria-label="Kursene" class="mt-7">
+            <ul class="flex flex-wrap gap-2.5">
+              {courses.map((course) => (
+                <li>
+                  <a href={`#${course.slug}`} class="btn btn-light">
+                    {course.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+  </PageHeader>
+
+  <div class="container-page grid gap-16 py-12 lg:gap-20 lg:py-16">
+    {
+      courses.length === 0 && (
+        <p class="text-lead text-ink-soft">
+          Det er ingen kurs ute akkurat nå. Se <a href="/priser">prisene for trening i sal</a>, eller ta kontakt for å høre om nye kurs.
+        </p>
+      )
+    }
+    {
+      courses.map((course) => {
+        const signupUrl = stegaClean(course.signupUrl ?? '')
+        return (
+          <section id={course.slug ?? undefined} class="grid scroll-mt-6 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14" aria-labelledby={`course-${course._id}`}>
+            <div>
+              <h2 id={`course-${course._id}`} class="mb-2 text-h1">
+                {course.title}
+              </h2>
+              {(course.duration || course.price != null) && (
+                <p class="mb-6 text-lg font-semibold text-navy">
+                  {[course.duration, course.price != null && `${course.price.toLocaleString('nb-NO')} kr`].filter(Boolean).join(' · ')}
+                </p>
+              )}
+              <PortableText value={course.body} />
+            </div>
+
+            <div class="flex flex-col gap-5 lg:pt-2">
+              <div class="rounded-card bg-surface p-6 sm:p-8">
+                <h3 class="mb-4">Grupper og oppstart</h3>
+                {course.sessions.length > 0 ? (
+                  <ul class="grid gap-3">
+                    {course.sessions.map((s) => (
+                      <li class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-5 py-4">
+                        <div>
+                          <p class="font-semibold text-navy">
+                            {[s.schedule, s.instructor?.name && `med ${firstName(s.instructor.name)}`].filter(Boolean).join(' · ')}
+                          </p>
+                          <p class="text-[0.9375rem] text-muted">{s.startDate ? `Oppstart ${formatLongDate(s.startDate)}` : s.startNote}</p>
+                        </div>
+                        {s.fullyBooked ? (
+                          <span class="rounded-full bg-surface px-3 py-1 text-sm font-semibold text-navy">Fullbooket</span>
+                        ) : (
+                          signupUrl && (
+                            <a href={signupUrl} target="_blank" rel="noopener" class="btn bg-navy text-white hover:bg-navy-dark">
+                              Meld deg på
+                              <span class="sr-only">
+                                {' '}
+                                {course.title}, {s.schedule} (åpnes i ny fane)
+                              </span>
+                            </a>
+                          )
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p class="text-ink-soft">Ingen grupper med oppstart nå. Ta kontakt hvis du vil stå på venteliste.</p>
+                )}
+              </div>
+
+              {course.instructors.length > 0 && (
+                <div class="px-2">
+                  <h3 class="mb-2 text-lg">Spørsmål om kurset?</h3>
+                  <ul class="grid gap-1.5 text-ink-soft">
+                    {course.instructors.map((i) => {
+                      const phone = stegaClean(i.phone ?? '')
+                      const email = stegaClean(i.email ?? '')
+                      return (
+                        <li>
+                          Kontakt {i.name}
+                          {phone && (
+                            <>
+                              {' på '}
+                              <a href={telHref(phone)} class="font-semibold">
+                                {formatPhone(phone)}
+                              </a>
+                            </>
+                          )}
+                          {email && (
+                            <>
+                              {phone ? ' eller ' : ' på '}
+                              <a href={`mailto:${email}`} class="font-semibold">
+                                {i.email}
+                              </a>
+                            </>
+                          )}
+                          .
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </section>
+        )
+      })
+    }
   </div>
 </BaseLayout>

@@ -1,12 +1,12 @@
 ---
 import {stegaClean} from '@sanity/client/stega'
+import ContactDetails from '../components/ContactDetails.astro'
 import SanityImage from '../components/SanityImage.astro'
 import SectionHeading from '../components/SectionHeading.astro'
+import StaticMap from '../components/StaticMap.astro'
 import TreatmentCard from '../components/TreatmentCard.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import {capitalize, excerpt, firstName, formatLongDate, numberWord, todayInNorway} from '../lib/format'
-import {formatPhone, telHref} from '../lib/navigation'
-import {openingHoursLines} from '../lib/opening-hours'
 import {getDraftModeProps} from '../sanity/lib/draft-mode'
 import {loadQuery} from '../sanity/lib/load-query'
 import {HOME_QUERY} from '../sanity/lib/queries'
@@ -17,11 +17,6 @@ const {page, treatments, about, employees, courses, contact} = data
 const hero = page?.hero
 const highlight = page?.highlight
 
-const phone = stegaClean(contact?.phone ?? '')
-const email = stegaClean(contact?.email ?? '')
-const mapsUrl = stegaClean(contact?.mapsUrl ?? '')
-const address = contact?.address
-const hours = openingHoursLines(contact?.openingHours)
 
 const today = todayInNorway()
 const courseCards = courses.map((course) => ({
@@ -215,70 +210,14 @@ const checkIcon = 'M20 6 9 17l-5-5'
   }
 
   <!-- Contact -->
-  <section id="kontakt" class="container-page py-16 lg:py-24" aria-labelledby="contact-heading">
-    <div class="max-w-2xl">
+  <section id="kontakt" class="container-page grid gap-12 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:py-24" aria-labelledby="contact-heading">
+    <div>
       <span class="mb-5 block h-1 w-12 rounded-full bg-red" aria-hidden="true"></span>
       <h2 id="contact-heading" class="mb-4">Velkommen til oss</h2>
       {page?.closingText && <p class="mb-7 text-lead text-ink-soft">{page.closingText}</p>}
-      <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3.5 text-[1.0625rem]">
-        {
-          address?.street && (
-            <>
-              <dt class="text-muted">Adresse</dt>
-              <dd class="font-medium text-navy">
-                {address.street}, {address.postalCode} {address.city}
-              </dd>
-            </>
-          )
-        }
-        {
-          phone && (
-            <>
-              <dt class="text-muted">Telefon</dt>
-              <dd>
-                <a href={telHref(phone)} class="font-medium">{formatPhone(phone)}</a>
-              </dd>
-            </>
-          )
-        }
-        {
-          email && (
-            <>
-              <dt class="text-muted">E-post</dt>
-              <dd>
-                <a href={`mailto:${email}`} class="font-medium">{contact?.email}</a>
-              </dd>
-            </>
-          )
-        }
-        {
-          hours.length > 0 && (
-            <>
-              <dt class="text-muted">Åpningstider</dt>
-              <dd class="font-medium text-navy">
-                {hours.map((line) => (
-                  <span class="block">
-                    {line.days} {line.hours}
-                  </span>
-                ))}
-              </dd>
-            </>
-          )
-        }
-      </dl>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <button type="button" class="btn btn-primary btn-lg" data-dialog-open="booking-dialog" aria-haspopup="dialog">
-          Bestill time
-        </button>
-        {
-          mapsUrl && (
-            <a href={mapsUrl} target="_blank" rel="noopener" class="btn btn-secondary btn-lg">
-              Veibeskrivelse<span class="sr-only"> (Google Maps, åpnes i ny fane)</span>
-            </a>
-          )
-        }
-      </div>
+      <ContactDetails settings={contact} />
     </div>
+    <StaticMap image={contact?.mapImage} credit={contact?.mapCredit} mapsUrl={contact?.mapsUrl} address={contact?.address} />
   </section>
 </BaseLayout>
 

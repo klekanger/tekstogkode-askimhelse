@@ -1,0 +1,89 @@
+---
+/**
+ * Privacy policy. A page in Studio with the slug «personvern» replaces the text below.
+ * The fallback describes what this site actually stores (ADR 0003). Update it if that changes,
+ * for example when analytics or anything from a third party is added.
+ */
+import {stegaClean} from '@sanity/client/stega'
+import PageHeader from '../components/PageHeader.astro'
+import PortableText from '../components/PortableText.astro'
+import BaseLayout from '../layouts/BaseLayout.astro'
+import {bookingSystemsFor} from '../lib/booking'
+import {formatPhone, telHref} from '../lib/navigation'
+import {getDraftModeProps} from '../sanity/lib/draft-mode'
+import {loadQuery} from '../sanity/lib/load-query'
+import {PRIVACY_QUERY} from '../sanity/lib/queries'
+import type {PRIVACY_QUERY_RESULT} from '../sanity/sanity.types'
+
+const {data} = await loadQuery<PRIVACY_QUERY_RESULT>({query: PRIVACY_QUERY, ...getDraftModeProps(Astro)})
+const {page, settings} = data
+const clinic = stegaClean(settings?.title) || 'Askim Helse'
+const phone = stegaClean(settings?.phone ?? '')
+const email = stegaClean(settings?.email ?? '')
+const address = settings?.address
+const systems = bookingSystemsFor(
+  data.bookingUrls.map((url) => ({_id: '', name: null, role: null, professions: null, bookingUrl: stegaClean(url)})),
+)
+---
+
+<BaseLayout title={page?.title ?? 'Personvern'} description={`Slik behandler ${clinic} personopplysninger på nettstedet.`} seo={page?.seo}>
+  <PageHeader heading={page?.title ?? 'Personvern'} />
+  <div class="container-page py-12 lg:py-16 lg:pb-24">
+    {
+      page ? (
+        <PortableText value={page.body} />
+      ) : (
+        <div class="prose">
+          <p>
+            {clinic} er ansvarlig for personopplysningene som behandles på dette nettstedet. Her forklarer vi hva som lagres når du
+            besøker oss på nett, og hvilke rettigheter du har.
+          </p>
+
+          <h2>Ingen informasjonskapsler og ingen sporing</h2>
+          <p>
+            Nettstedet bruker ikke informasjonskapsler (cookies), og vi sporer deg ikke. Skrifttypene ligger på vår egen server, og
+            kartet er et bilde. Det lastes altså ikke innhold fra Google, Facebook eller andre tredjeparter når du besøker sidene.
+          </p>
+
+          <h2>Drift av nettstedet</h2>
+          <p>
+            Nettstedet driftes hos Vercel. Som på alle nettsteder registrerer serveren tekniske opplysninger, som IP-adresse og hvilken
+            side du ba om. Opplysningene brukes bare til drift og sikkerhet, og slettes automatisk etter en kort periode.
+          </p>
+
+          <h2>Timebestilling</h2>
+          <p>
+            Når du trykker «Bestill time», sendes du videre til {systems || 'bookingsystemet til behandleren'}. Der gjelder
+            personvernerklæringen til den som leverer systemet. Opplysningene du oppgir, bruker vi for å gi deg time og behandling.
+            Opplysninger om deg som pasient behandles etter helselovgivningen.
+          </p>
+
+          <h2>Når du kontakter oss</h2>
+          <p>
+            Ringer du eller sender e-post, bruker vi opplysningene bare for å svare deg.
+          </p>
+
+          <h2>Rettighetene dine</h2>
+          <p>
+            Du kan be om innsyn i, retting av og sletting av opplysninger vi har om deg. Ta kontakt
+            {phone && (
+              <>
+                {' på '}
+                <a href={telHref(phone)}>{formatPhone(phone)}</a>
+              </>
+            )}
+            {email && (
+              <>
+                {phone ? ' eller ' : ' på '}
+                <a href={`mailto:${email}`}>{settings?.email}</a>
+              </>
+            )}
+            {address?.street && `, eller skriv til ${clinic}, ${address.street}, ${address.postalCode} ${address.city}`}. Mener du
+            at vi behandler opplysninger i strid med regelverket, kan du klage til{' '}
+            <a href="https://www.datatilsynet.no/" rel="noopener">Datatilsynet</a>.
+          </p>
+        </div>
+      )
+    }
+  </div>
+</BaseLayout>

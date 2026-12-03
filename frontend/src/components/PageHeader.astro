@@ -1,0 +1,28 @@
+---
+/**
+ * The light-blue intro at the top of every inner page: breadcrumbs, the red rule, h1 and an optional lead.
+ * Extra content (buttons, chips) goes in the default slot.
+ */
+import Breadcrumbs from './Breadcrumbs.astro'
+
+interface Props {
+  heading: string
+  lead?: string | null
+  /** Parents between «Forside» and this page. */
+  parents?: {label: string; href: string}[]
+  /** The breadcrumb's last item, when it differs from the heading. */
+  crumb?: string
+}
+
+const {heading, lead, parents = [], crumb} = Astro.props
+---
+
+<section class="bg-surface">
+  <div class="container-page pt-8 pb-12 lg:pt-10 lg:pb-16">
+    <Breadcrumbs items={[{label: 'Forside', href: '/'}, ...parents, {label: crumb ?? heading}]} />
+    <span class="mb-5 block h-1 w-12 rounded-full bg-red" aria-hidden="true"></span>
+    <h1 class="mb-5 text-display">{heading}</h1>
+    {lead && <p class="max-w-2xl text-lead text-ink-soft">{lead}</p>}
+    <slot />
+  </div>
+</section>

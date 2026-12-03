@@ -1,0 +1,69 @@
+---
+/**
+ * The clinic on a map, without loading anything from a map provider (ADR 0003):
+ * an image uploaded in Innstillinger, linking to Google Maps. Without an image it shows the address in a box.
+ */
+import {stegaClean} from '@sanity/client/stega'
+import SanityImage from './SanityImage.astro'
+
+interface Props {
+  image: Parameters<typeof SanityImage>[0]['image']
+  credit?: string | null
+  mapsUrl?: string | null
+  address?: {street?: string | null; postalCode?: string | null; city?: string | null} | null
+  class?: string
+}
+
+const {image, credit, mapsUrl, address, class: className} = Astro.props
+const url = stegaClean(mapsUrl ?? '')
+const place = [address?.street, [address?.postalCode, address?.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+const label = `Kart over ${place || 'klinikken'}${url ? ' (Google Maps, åpnes i ny fane)' : ''}`
+const Wrapper = url ? 'a' : 'div'
+const pin =
+  'M12 22s-7-6.2-7-12a7 7 0 1 1 14 0c0 5.8-7 12-7 12zm0-9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'
+---
+
+<figure class:list={['flex flex-col gap-2', className]}>
+  <Wrapper
+    {...url ? {href: url, target: '_blank', rel: 'noopener'} : {}}
+    aria-label={url ? label : undefined}
+    class="group block min-h-72 grow overflow-hidden rounded-card-lg bg-surface"
+  >
+    {
+      image?.asset ? (
+        <SanityImage
+          image={{...image, alt: url ? '' : label, decorative: Boolean(url)}}
+          widths={[480, 760, 1000, 1240]}
+          sizes="(min-width: 76rem) 36rem, (min-width: 64rem) 48vw, calc(100vw - 2rem)"
+          aspect={4 / 3}
+          class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+        />
+      ) : (
+        <span class="map-fallback flex h-full min-h-72 flex-col items-center justify-center gap-3 p-8 text-center">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="text-red">
+            <path fill-rule="evenodd" d={pin} />
+          </svg>
+          {place && <span class="font-heading text-xl font-semibold text-navy">{place}</span>}
+          {url && (
+            <span class="font-semibold text-navy underline-offset-4 group-hover:underline" aria-hidden="true">
+              Åpne i Google Maps →
+            </span>
+          )}
+        </span>
+      )
+    }
+  </Wrapper>
+  {credit && image?.asset && <figcaption class="text-sm text-muted">{credit}</figcaption>}
+</figure>
+
+<style>
+  /* A faint street grid, so the box reads as a map without one. */
+  .map-fallback {
+    background-color: var(--color-surface);
+    background-image:
+      linear-gradient(to right, rgb(21 34 72 / 0.06) 2px, transparent 2px),
+      linear-gradient(to bottom, rgb(21 34 72 / 0.06) 2px, transparent 2px);
+    background-size: 56px 56px;
+    background-position: center;
+  }
+</style>
