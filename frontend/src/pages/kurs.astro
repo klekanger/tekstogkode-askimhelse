@@ -21,7 +21,11 @@ const {data: courses} = await loadQuery<COURSES_QUERY_RESULT>({
       <ul>
         {course.sessions?.map((session) => (
           <li>
-            {session.schedule}: {session.start} {session.instructor && `(${session.instructor.name})`}
+            {session.schedule}:{' '}
+            {session.startDate
+              ? `Oppstart ${new Date(session.startDate).toLocaleDateString('nb-NO', {day: 'numeric', month: 'long', year: 'numeric'})}`
+              : session.startNote}{' '}
+            {session.instructor && `(${session.instructor.name})`}
             {session.fullyBooked && <strong> Fullbooket</strong>}
           </li>
         ))}

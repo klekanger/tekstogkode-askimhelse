@@ -77,7 +77,7 @@ export const PRICES_QUERY = defineQuery(`
 export const COURSES_QUERY = defineQuery(`
   *[_type == "course" && visible != false] | order(sortOrder asc) {
     _id, title, "slug": slug.current, duration, price, body, signupUrl,
-    sessions[] {_key, schedule, start, fullyBooked, instructor->{_id, name, phone, email}}
+    sessions[] {_key, schedule, startDate, startNote, fullyBooked, instructor->{_id, name, phone, email}}
   }
 `)
 

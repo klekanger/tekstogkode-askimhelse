@@ -91,7 +91,8 @@ export type Course = {
   price?: number;
   sessions?: Array<{
     schedule?: string;
-    start?: string;
+    startDate?: string;
+    startNote?: string;
     instructor?: EmployeeReference;
     fullyBooked?: boolean;
     _type: "courseSession";
@@ -112,14 +113,17 @@ export type Employee = {
   name: string;
   slug: Slug;
   role?: string;
+  professions?: Array<string>;
   image?: {
     asset?: SanityImageAssetReference;
     media?: unknown;
     hotspot?: SanityImageHotspot;
     crop?: SanityImageCrop;
-    alt: string;
+    alt?: string;
+    decorative?: boolean;
     _type: "image";
   };
+  shortBio?: string;
   bio?: BlockContent;
   phone?: string;
   email?: string;
@@ -144,25 +148,6 @@ export type SanityImageHotspot = {
   width: number;
 };
 
-export type Treatment = {
-  _id: string;
-  _type: "treatment";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  name: string;
-  slug: Slug;
-  summary?: string;
-  body?: BlockContent;
-  practitioners?: Array<
-    {
-      _key: string;
-    } & EmployeeReference
-  >;
-  visible?: boolean;
-  sortOrder?: number;
-};
-
 export type ContactPage = {
   _id: string;
   _type: "contactPage";
@@ -176,6 +161,13 @@ export type ContactPage = {
   seo?: Seo;
 };
 
+export type TreatmentReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "treatment";
+};
+
 export type PriceList = {
   _id: string;
   _type: "priceList";
@@ -185,6 +177,8 @@ export type PriceList = {
   heading: string;
   groups?: Array<{
     title: string;
+    subtitle?: string;
+    treatment?: TreatmentReference;
     items?: Array<{
       label: string;
       price: number;
@@ -196,6 +190,41 @@ export type PriceList = {
     _key: string;
   }>;
   footnote?: string;
+  seo?: Seo;
+};
+
+export type Treatment = {
+  _id: string;
+  _type: "treatment";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name: string;
+  slug: Slug;
+  summary?: string;
+  image?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    alt?: string;
+    decorative?: boolean;
+    _type: "image";
+  };
+  body?: BlockContent;
+  faq?: Array<{
+    question: string;
+    answer: string;
+    _type: "faqItem";
+    _key: string;
+  }>;
+  practitioners?: Array<
+    {
+      _key: string;
+    } & EmployeeReference
+  >;
+  visible?: boolean;
+  sortOrder?: number;
   seo?: Seo;
 };
 
@@ -225,11 +254,30 @@ export type AboutPage = {
     media?: unknown;
     hotspot?: SanityImageHotspot;
     crop?: SanityImageCrop;
-    alt: string;
+    alt?: string;
+    decorative?: boolean;
     _type: "image";
+  };
+  foundedYear?: number;
+  principles?: Array<{
+    title: string;
+    text?: string;
+    _type: "principle";
+    _key: string;
+  }>;
+  recruitment?: {
+    heading?: string;
+    text?: string;
+    link?: LinkItem;
   };
   staffHeading?: string;
   seo?: Seo;
+};
+
+export type LinkItem = {
+  _type: "linkItem";
+  label: string;
+  url: string;
 };
 
 export type HomePage = {
@@ -246,7 +294,8 @@ export type HomePage = {
       media?: unknown;
       hotspot?: SanityImageHotspot;
       crop?: SanityImageCrop;
-      alt: string;
+      alt?: string;
+      decorative?: boolean;
       _type: "image";
     };
   };
@@ -258,7 +307,8 @@ export type HomePage = {
       media?: unknown;
       hotspot?: SanityImageHotspot;
       crop?: SanityImageCrop;
-      alt: string;
+      alt?: string;
+      decorative?: boolean;
       _type: "image";
     };
   };
@@ -282,6 +332,16 @@ export type SiteSettings = {
     city?: string;
   };
   mapsUrl?: string;
+  geo?: Geopoint;
+  openingHours?: Array<{
+    days: Array<string>;
+    opens: string;
+    closes: string;
+    _type: "openingHoursRow";
+    _key: string;
+  }>;
+  cancellationPolicy?: string;
+  paymentMethods?: Array<string>;
   bookingLinks?: Array<
     {
       _key: string;
@@ -298,10 +358,11 @@ export type SiteSettings = {
   };
 };
 
-export type LinkItem = {
-  _type: "linkItem";
-  label: string;
-  url: string;
+export type Geopoint = {
+  _type: "geopoint";
+  lat?: number;
+  lng?: number;
+  alt?: number;
 };
 
 export type SanityReleaseMetadata = {
@@ -432,13 +493,6 @@ export type SanityImageAsset = {
   source?: SanityAssetSourceData;
 };
 
-export type Geopoint = {
-  _type: "geopoint";
-  lat?: number;
-  lng?: number;
-  alt?: number;
-};
-
 export type AllSanitySchemaTypes =
   | Page
   | SanityImageAssetReference
@@ -450,14 +504,16 @@ export type AllSanitySchemaTypes =
   | Employee
   | SanityImageCrop
   | SanityImageHotspot
-  | Treatment
   | ContactPage
+  | TreatmentReference
   | PriceList
+  | Treatment
   | TreatmentsPage
   | AboutPage
+  | LinkItem
   | HomePage
   | SiteSettings
-  | LinkItem
+  | Geopoint
   | SanityReleaseMetadata
   | SystemRelease
   | SanityImagePaletteSwatch
@@ -466,8 +522,7 @@ export type AllSanitySchemaTypes =
   | SanityImageMetadata
   | SanityFileAsset
   | SanityAssetSourceData
-  | SanityImageAsset
-  | Geopoint;
+  | SanityImageAsset;
 
 // Source: ../frontend/src/sanity/lib/queries.ts
 // Variable: SETTINGS_QUERY
@@ -526,7 +581,8 @@ export type HOME_QUERY_RESULT = {
         media?: unknown;
         hotspot?: SanityImageHotspot;
         crop?: SanityImageCrop;
-        alt: string;
+        alt?: string;
+        decorative?: boolean;
         _type: "image";
       } | null;
     } | null;
@@ -545,7 +601,8 @@ export type HOME_QUERY_RESULT = {
         media?: unknown;
         hotspot?: SanityImageHotspot;
         crop?: SanityImageCrop;
-        alt: string;
+        alt?: string;
+        decorative?: boolean;
         _type: "image";
       } | null;
     } | null;
@@ -599,7 +656,8 @@ export type HOME_QUERY_RESULT = {
       media?: unknown;
       hotspot?: SanityImageHotspot;
       crop?: SanityImageCrop;
-      alt: string;
+      alt?: string;
+      decorative?: boolean;
       _type: "image";
     } | null;
   }>;
@@ -626,7 +684,8 @@ export type ABOUT_QUERY_RESULT = {
       media?: unknown;
       hotspot?: SanityImageHotspot;
       crop?: SanityImageCrop;
-      alt: string;
+      alt?: string;
+      decorative?: boolean;
       _type: "image";
     } | null;
     seo: {
@@ -669,7 +728,8 @@ export type ABOUT_QUERY_RESULT = {
       media?: unknown;
       hotspot?: SanityImageHotspot;
       crop?: SanityImageCrop;
-      alt: string;
+      alt?: string;
+      decorative?: boolean;
       _type: "image";
     } | null;
   }>;
@@ -754,7 +814,7 @@ export type PRICES_QUERY_RESULT = {
 
 // Source: ../frontend/src/sanity/lib/queries.ts
 // Variable: COURSES_QUERY
-// Query: *[_type == "course" && visible != false] | order(sortOrder asc) {    _id, title, "slug": slug.current, duration, price, body, signupUrl,    sessions[] {_key, schedule, start, fullyBooked, instructor->{_id, name, phone, email}}  }
+// Query: *[_type == "course" && visible != false] | order(sortOrder asc) {    _id, title, "slug": slug.current, duration, price, body, signupUrl,    sessions[] {_key, schedule, startDate, startNote, fullyBooked, instructor->{_id, name, phone, email}}  }
 export type COURSES_QUERY_RESULT = Array<{
   _id: string;
   title: string;
@@ -766,7 +826,8 @@ export type COURSES_QUERY_RESULT = Array<{
   sessions: Array<{
     _key: string;
     schedule: string | null;
-    start: string | null;
+    startDate: string | null;
+    startNote: string | null;
     fullyBooked: boolean | null;
     instructor: {
       _id: string;
@@ -848,7 +909,7 @@ declare global {
     '{\n  "page": *[_type == "aboutPage" && _id == "aboutPage"][0] {\n    heading, summary, body, staffHeading, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, role, bio, phone, email, bookingUrl, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  }\n}': ABOUT_QUERY_RESULT;
     '{\n  "page": *[_type == "treatmentsPage" && _id == "treatmentsPage"][0] {\n    heading, introHeading, intro, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "treatments": *[_type == "treatment" && visible != false] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, summary, body,\n    practitioners[]->{_id, name, role}\n  }\n}': TREATMENTS_QUERY_RESULT;
     '\n  *[_type == "priceList" && _id == "priceList"][0] {\n    heading,\n    groups[] {_key, title, items[] {_key, label, price, note}},\n    footnote,\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  }\n': PRICES_QUERY_RESULT;
-    '\n  *[_type == "course" && visible != false] | order(sortOrder asc) {\n    _id, title, "slug": slug.current, duration, price, body, signupUrl,\n    sessions[] {_key, schedule, start, fullyBooked, instructor->{_id, name, phone, email}}\n  }\n': COURSES_QUERY_RESULT;
+    '\n  *[_type == "course" && visible != false] | order(sortOrder asc) {\n    _id, title, "slug": slug.current, duration, price, body, signupUrl,\n    sessions[] {_key, schedule, startDate, startNote, fullyBooked, instructor->{_id, name, phone, email}}\n  }\n': COURSES_QUERY_RESULT;
     '{\n  "page": *[_type == "contactPage" && _id == "contactPage"][0] {\n    heading, intro, showMap, showStaffPhones, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "employees": *[_type == "employee" && visible != false && defined(phone)] | order(sortOrder asc) {\n    _id, name, role, phone\n  }\n}': CONTACT_QUERY_RESULT;
     '\n  *[_type == "page" && slug.current == $slug][0] {\n    _id, title, body, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  }\n': PAGE_QUERY_RESULT;
   }

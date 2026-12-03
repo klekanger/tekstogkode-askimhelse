@@ -5,6 +5,14 @@ import {UserIcon} from '@sanity/icons/User'
 import {defineArrayMember, defineField, defineType} from 'sanity'
 import {imageField} from './objects.ts'
 
+/** The professions a visitor can book. Used by the «Bestill time» chooser (ADR 0004). */
+export const PROFESSIONS = [
+  {title: 'Osteopat', value: 'osteopat'},
+  {title: 'Naprapat', value: 'naprapat'},
+  {title: 'Kognitiv terapeut', value: 'kognitiv-terapeut'},
+  {title: 'Trening', value: 'trening'},
+]
+
 const sortOrder = defineField({
   name: 'sortOrder',
   title: 'Rekkefølge',
@@ -29,6 +37,11 @@ const slug = (source: string) =>
     validation: (r) => r.required(),
   })
 
+const groups = [
+  {name: 'content', title: 'Innhold', default: true},
+  {name: 'seo', title: 'SEO'},
+]
+
 const orderings = [{title: 'Rekkefølge', name: 'sortOrder', by: [{field: 'sortOrder', direction: 'asc' as const}]}]
 
 export const employee = defineType({
@@ -46,15 +59,41 @@ export const employee = defineType({
       description: 'F.eks. «Osteopat og fysioterapeut».',
       type: 'string',
     }),
+    defineField({
+      name: 'professions',
+      title: 'Yrke',
+      description: 'Styrer hvor behandleren vises i «Bestill time». Velg alle som passer.',
+      type: 'array',
+      of: [defineArrayMember({type: 'string'})],
+      options: {list: PROFESSIONS, layout: 'grid'},
+      validation: (r) =>
+        r.custom((professions, context) =>
+          context.document?.visible !== false && !professions?.length ? 'Velg minst ett yrke.' : true,
+        ),
+    }),
     imageField('image', 'Bilde'),
+    defineField({
+      name: 'shortBio',
+      title: 'Kort presentasjon',
+      description: 'To–tre setninger til kortet på «Om oss». Maks 300 tegn.',
+      type: 'text',
+      rows: 3,
+      validation: (r) => r.max(300),
+    }),
     defineField({name: 'bio', title: 'Om meg', type: 'blockContent'}),
     defineField({name: 'phone', title: 'Telefon', type: 'string'}),
     defineField({name: 'email', title: 'E-post', type: 'string', validation: (r) => r.email()}),
     defineField({
       name: 'bookingUrl',
       title: 'Lenke til timebestilling',
-      description: 'Hvis behandleren har egen bookinglenke.',
+      description: 'Behandlerens side i bestille.no eller EasyPractice. Må fylles ut når behandleren vises på nettsiden.',
       type: 'url',
+      validation: (r) =>
+        r
+          .uri({scheme: ['https']})
+          .custom((url, context) =>
+            context.document?.visible !== false && !url ? 'Behandlere som vises på nettsiden, må ha en bookinglenke.' : true,
+          ),
     }),
     visible,
     sortOrder,
@@ -75,26 +114,50 @@ export const treatment = defineType({
   type: 'document',
   icon: HeartIcon,
   orderings,
+  groups,
   fields: [
-    defineField({name: 'name', title: 'Navn', type: 'string', validation: (r) => r.required()}),
-    slug('name'),
+    defineField({name: 'name', title: 'Navn', type: 'string', group: 'content', validation: (r) => r.required()}),
+    {...slug('name'), group: 'content'},
     defineField({
       name: 'summary',
       title: 'Kort beskrivelse',
       description: 'Én eller to setninger. Brukes i oversikter og i Google.',
       type: 'text',
       rows: 2,
+      group: 'content',
     }),
-    defineField({name: 'body', title: 'Tekst', type: 'blockContent'}),
+    imageField('image', 'Bilde', {group: 'content'}),
+    defineField({name: 'body', title: 'Tekst', type: 'blockContent', group: 'content'}),
+    defineField({
+      name: 'faq',
+      title: 'Spørsmål og svar',
+      description: 'Valgfritt. Vanlige spørsmål om behandlingen.',
+      type: 'array',
+      group: 'content',
+      of: [
+        defineArrayMember({
+          name: 'faqItem',
+          title: 'Spørsmål',
+          type: 'object',
+          fields: [
+            defineField({name: 'question', title: 'Spørsmål', type: 'string', validation: (r) => r.required()}),
+            defineField({name: 'answer', title: 'Svar', type: 'text', rows: 4, validation: (r) => r.required()}),
+          ],
+          preview: {select: {title: 'question', subtitle: 'answer'}},
+        }),
+      ],
+    }),
     defineField({
       name: 'practitioners',
       title: 'Behandlere',
       description: 'Hvem tilbyr denne behandlingen?',
       type: 'array',
+      group: 'content',
       of: [defineArrayMember({type: 'reference', to: [{type: 'employee'}]})],
     }),
-    visible,
-    sortOrder,
+    {...visible, group: 'content'},
+    {...sortOrder, group: 'content'},
+    defineField({name: 'seo', title: 'Søkemotorer og deling', type: 'seo', group: 'seo'}),
   ],
   preview: {select: {title: 'name', subtitle: 'summary'}},
 })
@@ -121,15 +184,38 @@ export const course = defineType({
           type: 'object',
           fields: [
             defineField({name: 'schedule', title: 'Når', description: 'F.eks. «Onsdager kl. 11».', type: 'string'}),
-            defineField({name: 'start', title: 'Oppstart', type: 'string'}),
+            defineField({
+              name: 'startDate',
+              title: 'Oppstart',
+              description: 'Første kursdag. Gruppen skjules på nettsiden når datoen har passert.',
+              type: 'date',
+              options: {dateFormat: 'DD.MM.YYYY'},
+            }),
+            defineField({
+              name: 'startNote',
+              title: 'Merknad om oppstart',
+              description: 'Brukes når datoen ikke er klar, f.eks. «Slutten av oktober – mer info kommer».',
+              type: 'string',
+              validation: (r) =>
+                r.custom((note, context) => {
+                  const session = context.parent as {startDate?: string} | undefined
+                  return session?.startDate || note ? true : 'Fyll ut oppstartsdato eller en merknad.'
+                }),
+            }),
             defineField({name: 'instructor', title: 'Kursholder', type: 'reference', to: [{type: 'employee'}]}),
             defineField({name: 'fullyBooked', title: 'Fullbooket', type: 'boolean', initialValue: false}),
           ],
           preview: {
-            select: {title: 'schedule', start: 'start', instructor: 'instructor.name', full: 'fullyBooked'},
-            prepare: ({title, start, instructor, full}) => ({
+            select: {
+              title: 'schedule',
+              startDate: 'startDate',
+              startNote: 'startNote',
+              instructor: 'instructor.name',
+              full: 'fullyBooked',
+            },
+            prepare: ({title, startDate, startNote, instructor, full}) => ({
               title: full ? `${title} – FULLBOOKET` : title,
-              subtitle: [start, instructor].filter(Boolean).join(' · '),
+              subtitle: [startDate?.split('-').reverse().join('.') ?? startNote, instructor].filter(Boolean).join(' · '),
             }),
           },
         }),
@@ -148,10 +234,7 @@ export const page = defineType({
   title: 'Side',
   type: 'document',
   icon: DocumentIcon,
-  groups: [
-    {name: 'content', title: 'Innhold', default: true},
-    {name: 'seo', title: 'SEO'},
-  ],
+  groups,
   fields: [
     defineField({name: 'title', title: 'Tittel', type: 'string', group: 'content', validation: (r) => r.required()}),
     {...slug('title'), group: 'content'},

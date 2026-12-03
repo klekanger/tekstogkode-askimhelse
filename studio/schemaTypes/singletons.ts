@@ -1,6 +1,18 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
 import {imageField} from './objects.ts'
 
+/** Values match schema.org `DayOfWeek`, so they go straight into the clinic's structured data. */
+const WEEKDAYS = [
+  {title: 'Mandag', value: 'Monday'},
+  {title: 'Tirsdag', value: 'Tuesday'},
+  {title: 'Onsdag', value: 'Wednesday'},
+  {title: 'Torsdag', value: 'Thursday'},
+  {title: 'Fredag', value: 'Friday'},
+  {title: 'Lørdag', value: 'Saturday'},
+  {title: 'Søndag', value: 'Sunday'},
+]
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
+
 const seoField = defineField({name: 'seo', title: 'Søkemotorer og deling', type: 'seo', group: 'seo'})
 const groups = [
   {name: 'content', title: 'Innhold', default: true},
@@ -34,11 +46,80 @@ export const siteSettings = defineType({
     }),
     defineField({name: 'mapsUrl', title: 'Lenke til Google Maps', type: 'url'}),
     defineField({
+      name: 'geo',
+      title: 'Kartposisjon',
+      description: 'Breddegrad og lengdegrad for klinikken. Brukes av Google og kartet på «Kontakt oss».',
+      type: 'geopoint',
+    }),
+    defineField({
+      name: 'openingHours',
+      title: 'Åpningstider',
+      description: 'Én linje per gruppe av dager med like tider. Dager som ikke er med, vises som stengt.',
+      type: 'array',
+      of: [
+        defineArrayMember({
+          name: 'openingHoursRow',
+          title: 'Åpningstid',
+          type: 'object',
+          fields: [
+            defineField({
+              name: 'days',
+              title: 'Dager',
+              type: 'array',
+              of: [defineArrayMember({type: 'string'})],
+              options: {list: WEEKDAYS, layout: 'grid'},
+              validation: (r) => r.required().min(1),
+            }),
+            defineField({
+              name: 'opens',
+              title: 'Åpner',
+              description: 'F.eks. 08:00',
+              type: 'string',
+              validation: (r) => r.required().regex(TIME, {name: 'klokkeslett (TT:MM)'}),
+            }),
+            defineField({
+              name: 'closes',
+              title: 'Stenger',
+              description: 'F.eks. 16:00',
+              type: 'string',
+              validation: (r) => r.required().regex(TIME, {name: 'klokkeslett (TT:MM)'}),
+            }),
+          ],
+          preview: {
+            select: {days: 'days', opens: 'opens', closes: 'closes'},
+            prepare: ({days, opens, closes}) => ({
+              title: (days ?? [])
+                .map((d: string) => WEEKDAYS.find((w) => w.value === d)?.title ?? d)
+                .join(', '),
+              subtitle: `${opens ?? '?'}–${closes ?? '?'}`,
+            }),
+          },
+        }),
+      ],
+    }),
+    defineField({
+      name: 'cancellationPolicy',
+      title: 'Avbestilling',
+      description: 'F.eks. «Timer må avbestilles senest 24 timer før, ellers faktureres full pris.»',
+      type: 'text',
+      rows: 3,
+    }),
+    defineField({
+      name: 'paymentMethods',
+      title: 'Betalingsmåter',
+      description: 'F.eks. Vipps, kort. Trykk Enter etter hver.',
+      type: 'array',
+      of: [defineArrayMember({type: 'string'})],
+      options: {layout: 'tags'},
+    }),
+    defineField({
       name: 'bookingLinks',
-      title: 'Timebestilling',
-      description: 'Vises når man trykker «Bestill time». Én lenke per bookingsystem/yrkesgruppe.',
+      title: 'Timebestilling (gammel)',
+      description: 'Erstattet av bookinglenken på hver behandler.',
       type: 'array',
       of: [defineArrayMember({type: 'linkItem'})],
+      deprecated: {reason: 'Bookinglenker ligger nå på hver behandler (ADR 0004). Feltet fjernes når ny meny er på plass.'},
+      readOnly: true,
     }),
     defineField({name: 'facebookUrl', title: 'Facebook-side', type: 'url'}),
     defineField({name: 'instagramUrl', title: 'Instagram-profil', type: 'url'}),
@@ -106,6 +187,47 @@ export const aboutPage = defineType({
     defineField({name: 'body', title: 'Tekst', type: 'blockContent', group: 'content'}),
     imageField('image', 'Bilde', {group: 'content'}),
     defineField({
+      name: 'foundedYear',
+      title: 'Etablert år',
+      description: 'Vises som «Siden …». Antall behandlere telles automatisk.',
+      type: 'number',
+      group: 'content',
+      validation: (r) => r.integer().min(1900).max(new Date().getFullYear()),
+    }),
+    defineField({
+      name: 'principles',
+      title: 'Slik jobber vi',
+      description: 'Tre korte punkter.',
+      type: 'array',
+      group: 'content',
+      validation: (r) => r.max(3),
+      of: [
+        defineArrayMember({
+          name: 'principle',
+          title: 'Punkt',
+          type: 'object',
+          fields: [
+            defineField({name: 'title', title: 'Overskrift', type: 'string', validation: (r) => r.required()}),
+            defineField({name: 'text', title: 'Tekst', type: 'text', rows: 3}),
+          ],
+          preview: {select: {title: 'title', subtitle: 'text'}},
+        }),
+      ],
+    }),
+    defineField({
+      name: 'recruitment',
+      title: 'Ledig behandlerrom',
+      description: 'Valgfri boks nederst på siden. La overskriften stå tom for å skjule den.',
+      type: 'object',
+      group: 'content',
+      options: {collapsible: true, collapsed: true},
+      fields: [
+        defineField({name: 'heading', title: 'Overskrift', type: 'string'}),
+        defineField({name: 'text', title: 'Tekst', type: 'text', rows: 3}),
+        defineField({name: 'link', title: 'Lenke', type: 'linkItem'}),
+      ],
+    }),
+    defineField({
       name: 'staffHeading',
       title: 'Overskrift over ansatte',
       type: 'string',
@@ -157,6 +279,19 @@ export const priceList = defineType({
           type: 'object',
           fields: [
             defineField({name: 'title', title: 'Navn', type: 'string', validation: (r) => r.required()}),
+            defineField({
+              name: 'subtitle',
+              title: 'Undertittel',
+              description: 'F.eks. «Første konsultasjon inkluderer undersøkelse».',
+              type: 'string',
+            }),
+            defineField({
+              name: 'treatment',
+              title: 'Behandling',
+              description: 'Prisene vises også på denne behandlingens side.',
+              type: 'reference',
+              to: [{type: 'treatment'}],
+            }),
             defineField({
               name: 'items',
               title: 'Priser',
