@@ -18,3 +18,6 @@ studio/migration/out
 
 # Vercel
 .vercel
+
+# Claude
+.claude/settings.local.json
