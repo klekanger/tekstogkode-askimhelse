@@ -342,11 +342,6 @@ export type SiteSettings = {
   }>;
   cancellationPolicy?: string;
   paymentMethods?: Array<string>;
-  bookingLinks?: Array<
-    {
-      _key: string;
-    } & LinkItem
-  >;
   facebookUrl?: string;
   instagramUrl?: string;
   defaultShareImage?: {
@@ -525,41 +520,77 @@ export type AllSanitySchemaTypes =
   | SanityImageAsset;
 
 // Source: ../frontend/src/sanity/lib/queries.ts
-// Variable: SETTINGS_QUERY
-// Query: *[_type == "siteSettings" && _id == "siteSettings"][0] {    title,    description,    phone,    email,    address,    mapsUrl,    bookingLinks[] {_key, label, url},    facebookUrl,    instagramUrl,    defaultShareImage {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}  }
-export type SETTINGS_QUERY_RESULT = {
-  title: string;
-  description: string | null;
-  phone: string | null;
-  email: string | null;
-  address: {
-    street?: string;
-    postalCode?: string;
-    city?: string;
-  } | null;
-  mapsUrl: string | null;
-  bookingLinks: Array<{
-    _key: string;
-    label: string;
-    url: string;
-  }> | null;
-  facebookUrl: string | null;
-  instagramUrl: string | null;
-  defaultShareImage: {
-    asset: {
-      _id: string;
-      url: string;
-      metadata: {
-        lqip: string | null;
-        dimensions: SanityImageDimensions | null;
-      } | null;
+// Variable: LAYOUT_QUERY
+// Query: {  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {    title,    description,    phone,    email,    address,    facebookUrl,    instagramUrl,    defaultShareImage {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}  },  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {    _id, name, "slug": slug.current  },  "practitioners": *[_type == "employee" && visible != false && defined(bookingUrl)] | order(sortOrder asc) {    _id, name, role, professions, bookingUrl, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}  },  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {    _id, title, "slug": slug.current, sessions[] {_key, schedule, startDate, fullyBooked, "instructor": instructor->name}  }}
+export type LAYOUT_QUERY_RESULT = {
+  settings: {
+    title: string;
+    description: string | null;
+    phone: string | null;
+    email: string | null;
+    address: {
+      street?: string;
+      postalCode?: string;
+      city?: string;
     } | null;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
+    facebookUrl: string | null;
+    instagramUrl: string | null;
+    defaultShareImage: {
+      asset: {
+        _id: string;
+        url: string;
+        metadata: {
+          lqip: string | null;
+          dimensions: SanityImageDimensions | null;
+        } | null;
+      } | null;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
   } | null;
-} | null;
+  treatments: Array<{
+    _id: string;
+    name: string;
+    slug: string;
+  }>;
+  practitioners: Array<{
+    _id: string;
+    name: string;
+    role: string | null;
+    professions: Array<string> | null;
+    bookingUrl: string;
+    image: {
+      asset: {
+        _id: string;
+        url: string;
+        metadata: {
+          lqip: string | null;
+          dimensions: SanityImageDimensions | null;
+        } | null;
+      } | null;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      alt?: string;
+      decorative?: boolean;
+      _type: "image";
+    } | null;
+  }>;
+  courses: Array<{
+    _id: string;
+    title: string;
+    slug: string;
+    sessions: Array<{
+      _key: string;
+      schedule: string | null;
+      startDate: string | null;
+      fullyBooked: boolean | null;
+      instructor: string | null;
+    }> | null;
+  }>;
+};
 
 // Source: ../frontend/src/sanity/lib/queries.ts
 // Variable: HOME_QUERY
@@ -904,7 +935,7 @@ export type PAGE_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '\n  *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    title,\n    description,\n    phone,\n    email,\n    address,\n    mapsUrl,\n    bookingLinks[] {_key, label, url},\n    facebookUrl,\n    instagramUrl,\n    defaultShareImage {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  }\n': SETTINGS_QUERY_RESULT;
+    '{\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    title,\n    description,\n    phone,\n    email,\n    address,\n    facebookUrl,\n    instagramUrl,\n    defaultShareImage {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {\n    _id, name, "slug": slug.current\n  },\n  "practitioners": *[_type == "employee" && visible != false && defined(bookingUrl)] | order(sortOrder asc) {\n    _id, name, role, professions, bookingUrl, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {\n    _id, title, "slug": slug.current, sessions[] {_key, schedule, startDate, fullyBooked, "instructor": instructor->name}\n  }\n}': LAYOUT_QUERY_RESULT;
     '{\n  "page": *[_type == "homePage" && _id == "homePage"][0] {\n    hero {heading, text, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n    highlight {heading, text, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n    closingText,\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "treatmentsIntro": *[_type == "treatmentsPage" && _id == "treatmentsPage"][0] {introHeading, intro},\n  "treatments": *[_type == "treatment" && visible != false] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, summary\n  },\n  "about": *[_type == "aboutPage" && _id == "aboutPage"][0] {heading, summary},\n  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {\n    _id, name, role, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  }\n}': HOME_QUERY_RESULT;
     '{\n  "page": *[_type == "aboutPage" && _id == "aboutPage"][0] {\n    heading, summary, body, staffHeading, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, role, bio, phone, email, bookingUrl, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  }\n}': ABOUT_QUERY_RESULT;
     '{\n  "page": *[_type == "treatmentsPage" && _id == "treatmentsPage"][0] {\n    heading, introHeading, intro, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "treatments": *[_type == "treatment" && visible != false] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, summary, body,\n    practitioners[]->{_id, name, role}\n  }\n}': TREATMENTS_QUERY_RESULT;

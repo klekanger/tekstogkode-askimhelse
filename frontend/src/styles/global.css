@@ -14,6 +14,8 @@
   --color-muted: #5b6478;
   --color-surface: #eef3f6;
   --color-border: #dfe5ec;
+  /* For borders that identify a control (WCAG 1.4.11): 3.1:1 against white. */
+  --color-border-strong: #8794ad;
   /* Light text on navy-dark (footer): 10.8:1. */
   --color-on-dark-muted: #c9d2e3;
 
@@ -196,6 +198,23 @@
     &:hover {
       background: var(--color-navy);
       color: #fff;
+    }
+  }
+
+  /* Square 44×44 px button holding only an icon, e.g. «Lukk» and «Meny». */
+  .icon-btn {
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-pill);
+    color: var(--color-navy);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-surface);
     }
   }
 

@@ -202,7 +202,6 @@ const bookingLinks = new Map<string, string>()
       : undefined,
     mapsUrl: mapsLink.attr('href'),
     ...(pin ? {geo: {_type: 'geopoint', lat: Number(pin[1]), lng: Number(pin[2])}} : {}),
-    bookingLinks: [...bookingLinks].map(([label, url]) => ({_type: 'linkItem', _key: key(), label, url})),
     facebookUrl: $home('a[href*="facebook.com"]').first().attr('href'),
   })
 

@@ -13,6 +13,7 @@ const {data: courses} = await loadQuery<COURSES_QUERY_RESULT>({
 ---
 
 <BaseLayout title="Kurs">
+  <div class="container-page py-10">
   <h1>Kurs</h1>
   {courses.map((course) => (
     <section id={course.slug}>
@@ -33,4 +34,5 @@ const {data: courses} = await loadQuery<COURSES_QUERY_RESULT>({
       <PortableText value={course.body} />
     </section>
   ))}
+  </div>
 </BaseLayout>

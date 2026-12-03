@@ -14,6 +14,7 @@ const {page, treatments} = data
 ---
 
 <BaseLayout title={page?.heading} seo={page?.seo}>
+  <div class="container-page py-10">
   <h1>{page?.heading}</h1>
   <h2>{page?.introHeading}</h2>
   <p>{page?.intro}</p>
@@ -24,4 +25,5 @@ const {page, treatments} = data
       <PortableText value={treatment.body} />
     </section>
   ))}
+  </div>
 </BaseLayout>
