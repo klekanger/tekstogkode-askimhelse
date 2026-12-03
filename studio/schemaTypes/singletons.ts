@@ -287,6 +287,23 @@ export const priceList = defineType({
   fields: [
     defineField({name: 'heading', title: 'Sidetittel', type: 'string', group: 'content', validation: (r) => r.required()}),
     defineField({
+      name: 'intro',
+      title: 'Introtekst',
+      description: 'F.eks. «Du kan bestille time direkte, uten henvisning fra lege.»',
+      type: 'text',
+      rows: 3,
+      group: 'content',
+    }),
+    defineField({
+      name: 'points',
+      title: 'Korte punkter',
+      description: 'Vises under introen, f.eks. «Ingen henvisning nødvendig». Maks tre.',
+      type: 'array',
+      group: 'content',
+      of: [defineArrayMember({type: 'string'})],
+      validation: (r) => r.max(3),
+    }),
+    defineField({
       name: 'groups',
       title: 'Prisgrupper',
       type: 'array',

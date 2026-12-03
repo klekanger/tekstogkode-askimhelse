@@ -36,3 +36,8 @@ export function formatLongDate(date: string): string {
 export function todayInNorway(): string {
   return new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Oslo'}).format(new Date())
 }
+
+/** «Kognitiv terapi» → «kognitiv terapi» mid-sentence, but names with more capitals («Pain Reprocessing Therapy») stay. */
+export function inSentence(name: string): string {
+  return /[A-ZÆØÅ]/.test(name.slice(1)) ? name : name.charAt(0).toLowerCase() + name.slice(1)
+}

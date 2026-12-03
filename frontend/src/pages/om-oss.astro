@@ -1,27 +1,191 @@
 ---
+import {stegaClean} from '@sanity/client/stega'
+import Breadcrumbs from '../components/Breadcrumbs.astro'
 import PortableText from '../components/PortableText.astro'
+import SanityImage from '../components/SanityImage.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
+import {bookingSystemName} from '../lib/booking'
+import {excerpt, firstName} from '../lib/format'
+import {formatPhone, telHref} from '../lib/navigation'
 import {getDraftModeProps} from '../sanity/lib/draft-mode'
 import {loadQuery} from '../sanity/lib/load-query'
 import {ABOUT_QUERY} from '../sanity/lib/queries'
 import type {ABOUT_QUERY_RESULT} from '../sanity/sanity.types'
 
 const {data} = await loadQuery<ABOUT_QUERY_RESULT>({query: ABOUT_QUERY, ...getDraftModeProps(Astro)})
-const {page, employees} = data
+const {page, employees, treatmentCount} = data
+
+const heading = stegaClean(page?.heading ?? '')
+// The heading is usually the clinic's name; «Om Askim Helse» reads better as the page's h1.
+const h1 = !heading ? 'Om oss' : /^om\s/i.test(heading) ? page!.heading : `Om ${page!.heading}`
+
+const facts = [
+  page?.foundedYear && {value: String(page.foundedYear), label: 'året vi startet'},
+  employees.length > 0 && {value: String(employees.length), label: 'behandlere med ulik fagbakgrunn'},
+  treatmentCount > 0 && {value: String(treatmentCount), label: 'behandlinger og treningstilbud'},
+].filter((fact): fact is {value: string; label: string} => Boolean(fact))
+
+const plain = (blocks: unknown) =>
+  ((blocks as {children?: {text?: string}[]}[] | null) ?? [])
+    .map((block) => (block.children ?? []).map((child) => child.text ?? '').join(''))
+    .join(' ')
+const recruitment = page?.recruitment
 ---
 
-<BaseLayout title="Om oss" seo={page?.seo}>
-  <div class="container-page py-10">
-  <h1>{page?.heading}</h1>
-  <PortableText value={page?.body} />
+<BaseLayout title="Om oss" description={page?.summary} image={page?.image} seo={page?.seo}>
+  <!-- Intro -->
+  <section class="bg-surface">
+    <div class="container-page pt-8 pb-12 lg:pt-10 lg:pb-18">
+      <Breadcrumbs items={[{label: 'Forside', href: '/'}, {label: 'Om oss'}]} />
+      <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14">
+        <div>
+          <span class="mb-5 block h-1 w-12 rounded-full bg-red" aria-hidden="true"></span>
+          <h1 class="mb-5 text-display">{h1}</h1>
+          {page?.summary && <p class="text-lead text-ink-soft">{page.summary}</p>}
+        </div>
+        <SanityImage
+          image={page?.image}
+          widths={[480, 760, 1040, 1300]}
+          sizes="(min-width: 76rem) 38rem, (min-width: 64rem) 50vw, calc(100vw - 2rem)"
+          aspect={7 / 5}
+          priority
+          class="aspect-7/5 w-full rounded-card-lg bg-white object-cover"
+        />
+      </div>
+    </div>
+  </section>
 
-  <h2>{page?.staffHeading}</h2>
-  {employees.map((employee) => (
-    <article id={employee.slug}>
-      <h3>{employee.name}</h3>
-      <p>{employee.role}</p>
-      <PortableText value={employee.bio} />
-    </article>
-  ))}
-  </div>
+  <!-- Facts -->
+  {
+    facts.length > 0 && (
+      <section class="container-page pt-12 lg:pt-16" aria-label="Kort om klinikken">
+        <dl class="grid gap-5 sm:grid-cols-3">
+          {facts.map((fact) => (
+            <div class="flex flex-col-reverse border-t-2 border-navy py-6">
+              <dt class="text-ink-soft">{fact.label}</dt>
+              <dd class="mb-2 font-heading text-[2.75rem] leading-none font-bold text-navy">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    )
+  }
+
+  <!-- Story and principles -->
+  <section class:list={['container-page grid gap-12 py-12 lg:gap-16 lg:py-16', page?.principles?.length && 'lg:grid-cols-2']}>
+    <PortableText value={page?.body} />
+    {
+      page?.principles && page.principles.length > 0 && (
+        <div aria-labelledby="principles-heading">
+          <h2 id="principles-heading" class="mb-6">Slik jobber vi</h2>
+          <ul class="grid gap-4">
+            {page.principles.map((p) => (
+              <li class="rounded-[1.25rem] bg-surface p-7">
+                <h3 class="mb-2 font-bold">{p.title}</h3>
+                {p.text && <p class="text-ink-soft">{p.text}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+  </section>
+
+  <!-- Team -->
+  {
+    employees.length > 0 && (
+      <section id="behandlere" class="bg-surface" aria-labelledby="team-heading">
+        <div class="container-page py-16 lg:py-22">
+          <span class="mb-5 block h-1 w-12 rounded-full bg-red" aria-hidden="true" />
+          <h2 id="team-heading" class="mb-10">{page?.staffHeading ?? 'Behandlerne våre'}</h2>
+          <ul class="grid gap-6 xl:grid-cols-2">
+            {employees.map((e) => {
+              const bookingUrl = stegaClean(e.bookingUrl ?? '')
+              const phone = stegaClean(e.phone ?? '')
+              const bioText = plain(e.bio)
+              const intro = e.shortBio ?? excerpt(bioText, 220)
+              const hasMore = bioText.length > intro.length
+              return (
+                <li id={e.slug ?? undefined} class="flex scroll-mt-6 flex-col gap-6 rounded-card bg-white p-6 sm:flex-row">
+                  {e.image?.asset ? (
+                    <SanityImage
+                      image={{...e.image, alt: '', decorative: true}}
+                      widths={[168, 336]}
+                      sizes="168px"
+                      aspect={4 / 5}
+                      class="aspect-4/5 w-42 shrink-0 self-start rounded-[1.125rem] bg-surface object-cover"
+                    />
+                  ) : (
+                    <span class="aspect-4/5 w-42 shrink-0 self-start rounded-[1.125rem] bg-surface" aria-hidden="true" />
+                  )}
+                  <div class="flex min-w-0 grow flex-col gap-3">
+                    <div>
+                      <h3 class="text-2xl font-bold">{e.name}</h3>
+                      {e.role && <p class="text-[0.9375rem] font-semibold text-muted">{e.role}</p>}
+                    </div>
+                    {intro && <p class="bio-intro text-[0.96875rem] text-ink-soft">{intro}</p>}
+                    {hasMore && (
+                      <details class="bio group">
+                        <summary class="arrow-link w-fit cursor-pointer list-none text-[0.9375rem]">
+                          <span class="group-open:hidden">Les mer om {firstName(e.name)}</span>
+                          <span class="hidden group-open:inline">Vis mindre</span>
+                        </summary>
+                        <PortableText value={e.bio} class="mt-2 text-[0.96875rem]" />
+                      </details>
+                    )}
+                    <div class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.9375rem]">
+                      {bookingUrl && (
+                        <a href={bookingUrl} target="_blank" rel="noopener" class="btn btn-primary">
+                          Bestill time
+                          <span class="sr-only">
+                            hos {e.name} ({bookingSystemName(bookingUrl)}, åpnes i ny fane)
+                          </span>
+                        </a>
+                      )}
+                      {phone && (
+                        <a href={telHref(phone)} class="font-semibold no-underline hover:underline">
+                          <span class="sr-only">Ring {firstName(e.name)}: </span>
+                          {formatPhone(phone)}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Recruitment -->
+  {
+    recruitment?.heading && (
+      <section class="container-page py-16 lg:py-22" aria-labelledby="recruitment-heading">
+        <div class="on-dark flex flex-col items-start justify-between gap-8 rounded-[2rem] bg-navy p-8 sm:p-14 lg:flex-row lg:items-center">
+          <div class="max-w-2xl">
+            <h2 id="recruitment-heading" class="mb-3 text-white">{recruitment.heading}</h2>
+            {recruitment.text && <p class="text-lg text-on-dark-muted">{recruitment.text}</p>}
+          </div>
+          {recruitment.link?.url && (
+            <a href={stegaClean(recruitment.link.url)} class="btn btn-light btn-lg shrink-0">
+              {recruitment.link.label}
+            </a>
+          )}
+        </div>
+      </section>
+    )
+  }
 </BaseLayout>
+
+<style>
+  /* The full bio replaces the excerpt when it's open. */
+  li:has(.bio[open]) .bio-intro {
+    display: none;
+  }
+
+  .bio summary::-webkit-details-marker {
+    display: none;
+  }
+</style>

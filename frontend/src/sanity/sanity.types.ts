@@ -175,6 +175,8 @@ export type PriceList = {
   _updatedAt: string;
   _rev: string;
   heading: string;
+  intro?: string;
+  points?: Array<string>;
   groups?: Array<{
     title: string;
     subtitle?: string;
@@ -752,13 +754,12 @@ export type HOME_QUERY_RESULT = {
 
 // Source: ../frontend/src/sanity/lib/queries.ts
 // Variable: ABOUT_QUERY
-// Query: {  "page": *[_type == "aboutPage" && _id == "aboutPage"][0] {    heading, summary, body, staffHeading, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}},   seo {title, description, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}}  },  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {    _id, name, "slug": slug.current, role, bio, phone, email, bookingUrl, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}  }}
+// Query: {  "page": *[_type == "aboutPage" && _id == "aboutPage"][0] {    heading, summary, body, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}, foundedYear, staffHeading,    principles[] {_key, title, text},    recruitment {heading, text, link {label, url}},      seo {title, description, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}}  },  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {    _id, name, "slug": slug.current, role, shortBio, bio, phone, email, bookingUrl, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}  },  "treatmentCount": count(*[_type == "treatment" && visible != false && defined(slug.current)])}
 export type ABOUT_QUERY_RESULT = {
   page: {
     heading: string;
     summary: string | null;
     body: BlockContent | null;
-    staffHeading: string | null;
     image: {
       asset: {
         _id: string;
@@ -774,6 +775,21 @@ export type ABOUT_QUERY_RESULT = {
       alt?: string;
       decorative?: boolean;
       _type: "image";
+    } | null;
+    foundedYear: number | null;
+    staffHeading: string | null;
+    principles: Array<{
+      _key: string;
+      title: string;
+      text: string | null;
+    }> | null;
+    recruitment: {
+      heading: string | null;
+      text: string | null;
+      link: {
+        label: string;
+        url: string;
+      } | null;
     } | null;
     seo: {
       title: string | null;
@@ -799,6 +815,7 @@ export type ABOUT_QUERY_RESULT = {
     name: string;
     slug: string;
     role: string | null;
+    shortBio: string | null;
     bio: BlockContent | null;
     phone: string | null;
     email: string | null;
@@ -820,6 +837,7 @@ export type ABOUT_QUERY_RESULT = {
       _type: "image";
     } | null;
   }>;
+  treatmentCount: number;
 };
 
 // Source: ../frontend/src/sanity/lib/queries.ts
@@ -971,39 +989,60 @@ export type TREATMENT_QUERY_RESULT = {
 
 // Source: ../frontend/src/sanity/lib/queries.ts
 // Variable: PRICES_QUERY
-// Query: *[_type == "priceList" && _id == "priceList"][0] {    heading,    groups[] {_key, title, items[] {_key, label, price, note}},    footnote,      seo {title, description, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}}  }
+// Query: {  "page": *[_type == "priceList" && _id == "priceList"][0] {    heading, intro, points, footnote,    groups[] {      _key, title, subtitle,      items[] {_key, label, price, note},      treatment->{        name, "slug": slug.current, profession,        "practitioners": practitioners[@->visible != false]->{name, professions}      }    },      seo {title, description, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}}  },  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {    phone, email, cancellationPolicy, paymentMethods  }}
 export type PRICES_QUERY_RESULT = {
-  heading: string;
-  groups: Array<{
-    _key: string;
-    title: string;
-    items: Array<{
+  page: {
+    heading: string;
+    intro: string | null;
+    points: Array<string> | null;
+    footnote: string | null;
+    groups: Array<{
       _key: string;
-      label: string;
-      price: number;
-      note: string | null;
-    }> | null;
-  }> | null;
-  footnote: string | null;
-  seo: {
-    title: string | null;
-    description: string | null;
-    image: {
-      asset: {
-        _id: string;
-        url: string;
-        metadata: {
-          lqip: string | null;
-          dimensions: SanityImageDimensions | null;
-        } | null;
+      title: string;
+      subtitle: string | null;
+      items: Array<{
+        _key: string;
+        label: string;
+        price: number;
+        note: string | null;
+      }> | null;
+      treatment: {
+        name: string;
+        slug: string;
+        profession:
+          "kognitiv-terapeut" | "naprapat" | "osteopat" | "trening" | null;
+        practitioners: Array<{
+          name: string;
+          professions: Array<string> | null;
+        }> | null;
       } | null;
-      media?: unknown;
-      hotspot?: SanityImageHotspot;
-      crop?: SanityImageCrop;
-      _type: "image";
+    }> | null;
+    seo: {
+      title: string | null;
+      description: string | null;
+      image: {
+        asset: {
+          _id: string;
+          url: string;
+          metadata: {
+            lqip: string | null;
+            dimensions: SanityImageDimensions | null;
+          } | null;
+        } | null;
+        media?: unknown;
+        hotspot?: SanityImageHotspot;
+        crop?: SanityImageCrop;
+        _type: "image";
+      } | null;
     } | null;
   } | null;
-} | null;
+  settings: {
+    phone: string | null;
+    email: string | null;
+    cancellationPolicy: string | null;
+    paymentMethods: Array<string> | null;
+  } | null;
+};
 
 // Source: ../frontend/src/sanity/lib/queries.ts
 // Variable: COURSES_QUERY
@@ -1099,10 +1138,10 @@ declare global {
   interface SanityQueries {
     '{\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    title,\n    description,\n    phone,\n    email,\n    address,\n    facebookUrl,\n    instagramUrl,\n    defaultShareImage {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {\n    _id, name, "slug": slug.current\n  },\n  "practitioners": *[_type == "employee" && visible != false && defined(bookingUrl)] | order(sortOrder asc) {\n    _id, name, role, professions, bookingUrl, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {\n    _id, title, "slug": slug.current, sessions[] {_key, schedule, startDate, fullyBooked, "instructor": instructor->name}\n  }\n}': LAYOUT_QUERY_RESULT;
     '{\n  "page": *[_type == "homePage" && _id == "homePage"][0] {\n    hero {eyebrow, heading, text, points, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n    highlight {heading, text, note, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n    coursesIntro,\n    closingText,\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {\n    \n  _id, name, "slug": slug.current, summary, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n},\n  "excerpt": pt::text(body[style == "normal"][0...2]),\n  "practitionerCount": count(practitioners[@->visible != false])\n\n  },\n  "about": *[_type == "aboutPage" && _id == "aboutPage"][0] {heading},\n  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, role, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {\n    _id, title, "slug": slug.current, duration, price, signupUrl,\n    "excerpt": pt::text(body[style == "normal"][0]),\n    sessions[] {_key, schedule, startDate, startNote, fullyBooked, "instructor": instructor->name}\n  },\n  "contact": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    phone, email, address, mapsUrl, openingHours[] {_key, days, opens, closes}\n  }\n}': HOME_QUERY_RESULT;
-    '{\n  "page": *[_type == "aboutPage" && _id == "aboutPage"][0] {\n    heading, summary, body, staffHeading, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, role, bio, phone, email, bookingUrl, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  }\n}': ABOUT_QUERY_RESULT;
+    '{\n  "page": *[_type == "aboutPage" && _id == "aboutPage"][0] {\n    heading, summary, body, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}, foundedYear, staffHeading,\n    principles[] {_key, title, text},\n    recruitment {heading, text, link {label, url}},\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, role, shortBio, bio, phone, email, bookingUrl, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "treatmentCount": count(*[_type == "treatment" && visible != false && defined(slug.current)])\n}': ABOUT_QUERY_RESULT;
     '{\n  "page": *[_type == "treatmentsPage" && _id == "treatmentsPage"][0] {\n    heading, introHeading, intro, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {\n    \n  _id, name, "slug": slug.current, summary, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n},\n  "excerpt": pt::text(body[style == "normal"][0...2]),\n  "practitionerCount": count(practitioners[@->visible != false])\n\n  }\n}': TREATMENTS_QUERY_RESULT;
     '{\n  "treatment": *[_type == "treatment" && slug.current == $slug && visible != false][0] {\n    _id, name, "slug": slug.current, profession, summary, body, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n},\n    faq[] {_key, question, answer},\n    "practitioners": practitioners[@->visible != false]->{\n      _id, name, "slug": slug.current, role, professions, bookingUrl, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n    },\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "priceGroups": *[_type == "priceList" && _id == "priceList"][0].groups[treatment->slug.current == $slug] {\n    _key, title, subtitle, items[] {_key, label, price, note}\n  },\n  "others": *[_type == "treatment" && visible != false && defined(slug.current) && slug.current != $slug] | order(sortOrder asc) {\n    _id, name, "slug": slug.current\n  }\n}': TREATMENT_QUERY_RESULT;
-    '\n  *[_type == "priceList" && _id == "priceList"][0] {\n    heading,\n    groups[] {_key, title, items[] {_key, label, price, note}},\n    footnote,\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  }\n': PRICES_QUERY_RESULT;
+    '{\n  "page": *[_type == "priceList" && _id == "priceList"][0] {\n    heading, intro, points, footnote,\n    groups[] {\n      _key, title, subtitle,\n      items[] {_key, label, price, note},\n      treatment->{\n        name, "slug": slug.current, profession,\n        "practitioners": practitioners[@->visible != false]->{name, professions}\n      }\n    },\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    phone, email, cancellationPolicy, paymentMethods\n  }\n}': PRICES_QUERY_RESULT;
     '\n  *[_type == "course" && visible != false] | order(sortOrder asc) {\n    _id, title, "slug": slug.current, duration, price, body, signupUrl,\n    sessions[] {_key, schedule, startDate, startNote, fullyBooked, instructor->{_id, name, phone, email}}\n  }\n': COURSES_QUERY_RESULT;
     '{\n  "page": *[_type == "contactPage" && _id == "contactPage"][0] {\n    heading, intro, showMap, showStaffPhones, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "employees": *[_type == "employee" && visible != false && defined(phone)] | order(sortOrder asc) {\n    _id, name, role, phone\n  }\n}': CONTACT_QUERY_RESULT;
     '\n  *[_type == "page" && slug.current == $slug][0] {\n    _id, title, body, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  }\n': PAGE_QUERY_RESULT;

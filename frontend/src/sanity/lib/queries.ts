@@ -71,11 +71,15 @@ export const HOME_QUERY = defineQuery(`{
 
 export const ABOUT_QUERY = defineQuery(`{
   "page": *[_type == "aboutPage" && _id == "aboutPage"][0] {
-    heading, summary, body, staffHeading, image {${imageFields}}, ${seoFields}
+    heading, summary, body, image {${imageFields}}, foundedYear, staffHeading,
+    principles[] {_key, title, text},
+    recruitment {heading, text, link {label, url}},
+    ${seoFields}
   },
   "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {
-    _id, name, "slug": slug.current, role, bio, phone, email, bookingUrl, image {${imageFields}}
-  }
+    _id, name, "slug": slug.current, role, shortBio, bio, phone, email, bookingUrl, image {${imageFields}}
+  },
+  "treatmentCount": count(*[_type == "treatment" && visible != false && defined(slug.current)])
 }`)
 
 export const TREATMENTS_QUERY = defineQuery(`{
@@ -104,14 +108,23 @@ export const TREATMENT_QUERY = defineQuery(`{
   }
 }`)
 
-export const PRICES_QUERY = defineQuery(`
-  *[_type == "priceList" && _id == "priceList"][0] {
-    heading,
-    groups[] {_key, title, items[] {_key, label, price, note}},
-    footnote,
+export const PRICES_QUERY = defineQuery(`{
+  "page": *[_type == "priceList" && _id == "priceList"][0] {
+    heading, intro, points, footnote,
+    groups[] {
+      _key, title, subtitle,
+      items[] {_key, label, price, note},
+      treatment->{
+        name, "slug": slug.current, profession,
+        "practitioners": practitioners[@->visible != false]->{name, professions}
+      }
+    },
     ${seoFields}
+  },
+  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {
+    phone, email, cancellationPolicy, paymentMethods
   }
-`)
+}`)
 
 export const COURSES_QUERY = defineQuery(`
   *[_type == "course" && visible != false] | order(sortOrder asc) {
