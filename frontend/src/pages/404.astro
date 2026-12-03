@@ -1,10 +1,38 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
+import {MAIN_NAVIGATION} from '../lib/navigation'
+
+Astro.response.status = 404
 ---
 
 <BaseLayout title="Fant ikke siden" noindex>
-  <div class="container-page py-10">
-  <h1>Fant ikke siden</h1>
-  <p><a href="/">Gå til forsiden</a></p>
-  </div>
+  <section class="bg-surface">
+    <div class="container-page py-16 lg:py-24">
+      <p class="eyebrow mb-4">Feil 404</p>
+      <h1 class="mb-5 text-display">Vi fant ikke siden</h1>
+      <p class="mb-8 max-w-xl text-lead text-ink-soft">
+        Siden kan ha blitt flyttet, eller adressen er skrevet feil. Prøv en av sidene under, eller gå til forsiden.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <a href="/" class="btn btn-primary btn-lg">Gå til forsiden</a>
+        <button type="button" class="btn btn-secondary btn-lg bg-white" data-dialog-open="booking-dialog" aria-haspopup="dialog">
+          Bestill time
+        </button>
+      </div>
+    </div>
+  </section>
+  <nav aria-labelledby="pages-heading" class="container-page py-12 lg:py-16">
+    <h2 id="pages-heading" class="mb-5 text-h3">Kanskje du lette etter</h2>
+    <ul class="flex flex-wrap gap-3">
+      {
+        MAIN_NAVIGATION.map((item) => (
+          <li>
+            <a href={item.href} class="btn btn-secondary">
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
 </BaseLayout>

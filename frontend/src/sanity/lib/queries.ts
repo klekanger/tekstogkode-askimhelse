@@ -65,7 +65,7 @@ export const HOME_QUERY = defineQuery(`{
     sessions[] {_key, schedule, startDate, startNote, fullyBooked, "instructor": instructor->name}
   },
   "contact": *[_type == "siteSettings" && _id == "siteSettings"][0] {
-    phone, email, address, mapsUrl, openingHours[] {_key, days, opens, closes}
+    phone, email, address, mapsUrl, mapImage {${imageFields}}, mapCredit, openingHours[] {_key, days, opens, closes}
   }
 }`)
 
@@ -126,19 +126,24 @@ export const PRICES_QUERY = defineQuery(`{
   }
 }`)
 
-export const COURSES_QUERY = defineQuery(`
-  *[_type == "course" && visible != false] | order(sortOrder asc) {
+export const COURSES_QUERY = defineQuery(`{
+  "intro": *[_type == "homePage" && _id == "homePage"][0].coursesIntro,
+  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {
     _id, title, "slug": slug.current, duration, price, body, signupUrl,
-    sessions[] {_key, schedule, startDate, startNote, fullyBooked, instructor->{_id, name, phone, email}}
+    sessions[] {_key, schedule, startDate, startNote, fullyBooked, instructor->{_id, name, "slug": slug.current, phone, email}}
   }
-`)
+}`)
 
 export const CONTACT_QUERY = defineQuery(`{
   "page": *[_type == "contactPage" && _id == "contactPage"][0] {
     heading, intro, showMap, showStaffPhones, ${seoFields}
   },
-  "employees": *[_type == "employee" && visible != false && defined(phone)] | order(sortOrder asc) {
-    _id, name, role, phone
+  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {
+    phone, email, address, mapsUrl, mapImage {${imageFields}}, mapCredit, facebookUrl, instagramUrl,
+    openingHours[] {_key, days, opens, closes}
+  },
+  "employees": *[_type == "employee" && visible != false && (defined(phone) || defined(email))] | order(sortOrder asc) {
+    _id, name, "slug": slug.current, role, phone, email
   }
 }`)
 
@@ -147,3 +152,9 @@ export const PAGE_QUERY = defineQuery(`
     _id, title, body, ${seoFields}
   }
 `)
+
+export const PRIVACY_QUERY = defineQuery(`{
+  "page": *[_type == "page" && slug.current == "personvern"][0] {_id, title, body, ${seoFields}},
+  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {title, phone, email, address},
+  "bookingUrls": *[_type == "employee" && visible != false && defined(bookingUrl)].bookingUrl
+}`)

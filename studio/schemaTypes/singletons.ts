@@ -45,6 +45,16 @@ export const siteSettings = defineType({
       ],
     }),
     defineField({name: 'mapsUrl', title: 'Lenke til Google Maps', type: 'url'}),
+    imageField('mapImage', 'Kartbilde', {
+      description:
+        'Et statisk kart som vises på Kontakt oss og forsiden, f.eks. eksportert fra openstreetmap.org (Del → Bilde). Lenker til Google Maps. Uten bilde vises adressen i en boks.',
+    }),
+    defineField({
+      name: 'mapCredit',
+      title: 'Kilde for kartbildet',
+      description: 'Vises under kartet, f.eks. «© OpenStreetMap-bidragsytere».',
+      type: 'string',
+    }),
     defineField({
       name: 'geo',
       title: 'Kartposisjon',

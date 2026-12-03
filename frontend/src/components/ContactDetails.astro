@@ -1,0 +1,89 @@
+---
+/** Address, phone, email and opening hours from Innstillinger, with «Bestill time» and «Veibeskrivelse». */
+import {stegaClean} from '@sanity/client/stega'
+import {formatPhone, telHref} from '../lib/navigation'
+import {openingHoursLines, type OpeningHoursRow} from '../lib/opening-hours'
+
+interface Props {
+  settings:
+    | {
+        phone?: string | null
+        email?: string | null
+        mapsUrl?: string | null
+        address?: {street?: string | null; postalCode?: string | null; city?: string | null} | null
+        openingHours?: OpeningHoursRow[] | null
+      }
+    | null
+    | undefined
+}
+
+const {settings} = Astro.props
+const phone = stegaClean(settings?.phone ?? '')
+const email = stegaClean(settings?.email ?? '')
+const mapsUrl = stegaClean(settings?.mapsUrl ?? '')
+const address = settings?.address
+const hours = openingHoursLines(settings?.openingHours)
+---
+
+<div>
+  <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3.5 text-[1.0625rem]">
+    {
+      address?.street && (
+        <>
+          <dt class="text-muted">Adresse</dt>
+          <dd class="font-medium text-navy">
+            {address.street}, {address.postalCode} {address.city}
+          </dd>
+        </>
+      )
+    }
+    {
+      phone && (
+        <>
+          <dt class="text-muted">Telefon</dt>
+          <dd>
+            <a href={telHref(phone)} class="font-medium">
+              {formatPhone(phone)}
+            </a>
+          </dd>
+        </>
+      )
+    }
+    {
+      email && (
+        <>
+          <dt class="text-muted">E-post</dt>
+          <dd>
+            <a href={`mailto:${email}`} class="font-medium">
+              {settings?.email}
+            </a>
+          </dd>
+        </>
+      )
+    }
+    {
+      hours.length > 0 && (
+        <>
+          <dt class="text-muted">Åpningstider</dt>
+          <dd class="font-medium text-navy">
+            {hours.map((line) => (
+              <span class="block">
+                {line.days} {line.hours}
+              </span>
+            ))}
+          </dd>
+        </>
+      )
+    }
+  </dl>
+  <div class="mt-8 flex flex-wrap gap-3">
+    <button type="button" class="btn btn-primary btn-lg" data-dialog-open="booking-dialog" aria-haspopup="dialog">Bestill time</button>
+    {
+      mapsUrl && (
+        <a href={mapsUrl} target="_blank" rel="noopener" class="btn btn-secondary btn-lg">
+          Veibeskrivelse<span class="sr-only"> (Google Maps, åpnes i ny fane)</span>
+        </a>
+      )
+    }
+  </div>
+</div>

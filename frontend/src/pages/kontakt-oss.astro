@@ -1,26 +1,90 @@
 ---
+import {stegaClean} from '@sanity/client/stega'
+import ContactDetails from '../components/ContactDetails.astro'
+import PageHeader from '../components/PageHeader.astro'
 import PortableText from '../components/PortableText.astro'
+import StaticMap from '../components/StaticMap.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
+import {formatPhone, telHref} from '../lib/navigation'
 import {getDraftModeProps} from '../sanity/lib/draft-mode'
 import {loadQuery} from '../sanity/lib/load-query'
 import {CONTACT_QUERY} from '../sanity/lib/queries'
 import type {CONTACT_QUERY_RESULT} from '../sanity/sanity.types'
 
-// Address, phone and email come from site settings (rendered in the layout for now).
 const {data} = await loadQuery<CONTACT_QUERY_RESULT>({query: CONTACT_QUERY, ...getDraftModeProps(Astro)})
-const {page, employees} = data
+const {page, settings, employees} = data
+const heading = page?.heading ?? 'Kontakt oss'
+const showMap = page?.showMap !== false
+const social = [
+  {label: 'Facebook', href: stegaClean(settings?.facebookUrl ?? '')},
+  {label: 'Instagram', href: stegaClean(settings?.instagramUrl ?? '')},
+].filter((link) => link.href)
 ---
 
-<BaseLayout title={page?.heading} seo={page?.seo}>
-  <div class="container-page py-10">
-  <h1>{page?.heading}</h1>
-  <PortableText value={page?.intro} />
+<BaseLayout title={heading} seo={page?.seo}>
+  <PageHeader heading={heading}>
+    <PortableText value={page?.intro} class="text-lead" />
+  </PageHeader>
 
-  {page?.showStaffPhones && (
-    <ul>
-      {employees.map((employee) => <li>{employee.name} ({employee.role}): {employee.phone}</li>)}
-    </ul>
-  )}
-  <!-- TODO: map embed (privacy-friendly, loaded on click) is decided in the design phase. -->
-  </div>
+  <section class:list={['container-page grid gap-12 py-12 lg:py-16', showMap && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]']} aria-labelledby="visit-heading">
+    <div>
+      <h2 id="visit-heading" class="mb-6">Besøk og kontakt</h2>
+      <ContactDetails settings={settings} />
+      {
+        social.length > 0 && (
+          <p class="mt-8 text-ink-soft">
+            Følg oss på{' '}
+            {social.map((link, i) => (
+              <>
+                {i > 0 && ' og '}
+                <a href={link.href} target="_blank" rel="noopener" class="font-semibold">
+                  {link.label}
+                  <span class="sr-only"> (åpnes i ny fane)</span>
+                </a>
+              </>
+            ))}
+            .
+          </p>
+        )
+      }
+    </div>
+    {showMap && <StaticMap image={settings?.mapImage} credit={settings?.mapCredit} mapsUrl={settings?.mapsUrl} address={settings?.address} />}
+  </section>
+
+  {
+    page?.showStaffPhones !== false && employees.length > 0 && (
+      <section class="container-page pb-16 lg:pb-24" aria-labelledby="staff-heading">
+        <h2 id="staff-heading" class="mb-2">Ta kontakt med behandleren din</h2>
+        <p class="mb-7 text-ink-soft">Spørsmål om time, behandling eller kurs kan du også sende direkte til behandleren.</p>
+        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {employees.map((e) => {
+            const phone = stegaClean(e.phone ?? '')
+            const email = stegaClean(e.email ?? '')
+            return (
+              <li class="card flex flex-col gap-1 p-5">
+                <a href={e.slug ? `/om-oss#${e.slug}` : '/om-oss'} class="font-heading text-lg font-semibold no-underline hover:underline">
+                  {e.name}
+                </a>
+                {e.role && <span class="text-sm text-muted">{e.role}</span>}
+                <span class="mt-2 flex flex-col gap-0.5 text-[0.9375rem]">
+                  {phone && (
+                    <a href={telHref(phone)} class="font-medium">
+                      <span class="sr-only">Telefon: </span>
+                      {formatPhone(phone)}
+                    </a>
+                  )}
+                  {email && (
+                    <a href={`mailto:${email}`} class="font-medium break-all">
+                      <span class="sr-only">E-post: </span>
+                      {e.email}
+                    </a>
+                  )}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    )
+  }
 </BaseLayout>

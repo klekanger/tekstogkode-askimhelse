@@ -1,4 +1,5 @@
 ---
+import PageHeader from '../components/PageHeader.astro'
 import PortableText from '../components/PortableText.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import {getDraftModeProps} from '../sanity/lib/draft-mode'
@@ -6,7 +7,7 @@ import {loadQuery} from '../sanity/lib/load-query'
 import {PAGE_QUERY} from '../sanity/lib/queries'
 import type {PAGE_QUERY_RESULT} from '../sanity/sanity.types'
 
-// Generic pages (cookie policy, etc.). Fixed routes like /priser take precedence over this one.
+// Generic pages made in Studio under «Sider». Fixed routes like /priser take precedence over this one.
 const {data: page} = await loadQuery<PAGE_QUERY_RESULT>({
   query: PAGE_QUERY,
   params: {slug: Astro.params.slug ?? ''},
@@ -19,8 +20,8 @@ if (!page) {
 ---
 
 <BaseLayout title={page.title} seo={page.seo}>
-  <div class="container-page py-10">
-  <h1>{page.title}</h1>
-  <PortableText value={page.body} />
+  <PageHeader heading={page.title} />
+  <div class="container-page py-12 lg:py-16 lg:pb-24">
+    <PortableText value={page.body} />
   </div>
 </BaseLayout>
