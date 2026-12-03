@@ -5,10 +5,16 @@ import type {BlockContent} from '../sanity/sanity.types'
 
 interface Props {
   value: BlockContent | null | undefined
+  class?: string
 }
 
-const {value} = Astro.props
-// TODO: add custom components (external links in a new tab, heading styles) during design.
+const {value, class: className} = Astro.props
 ---
 
-{value && <PortableTextRenderer value={value as PortableTextBlock[]} />}
+{
+  value && (
+    <div class:list={['prose', className]}>
+      <PortableTextRenderer value={value as PortableTextBlock[]} />
+    </div>
+  )
+}

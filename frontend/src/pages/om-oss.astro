@@ -10,7 +10,7 @@ const {data} = await loadQuery<ABOUT_QUERY_RESULT>({query: ABOUT_QUERY, ...getDr
 const {page, employees} = data
 ---
 
-<BaseLayout title={page?.heading} seo={page?.seo}>
+<BaseLayout title="Om oss" seo={page?.seo}>
   <h1>{page?.heading}</h1>
   <PortableText value={page?.body} />
 

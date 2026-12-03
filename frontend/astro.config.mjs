@@ -1,7 +1,8 @@
 // @ts-check
 import vercel from '@astrojs/vercel'
 import sanity from '@sanity/astro'
-import {defineConfig} from 'astro/config'
+import tailwindcss from '@tailwindcss/vite'
+import {defineConfig, fontProviders} from 'astro/config'
 import {loadEnv} from 'vite'
 
 const {PUBLIC_SANITY_PROJECT_ID, PUBLIC_SANITY_DATASET, PUBLIC_SANITY_STUDIO_URL, PUBLIC_SITE_URL} = loadEnv(
@@ -18,6 +19,27 @@ export default defineConfig({
   adapter: vercel(),
   // Keep the WordPress URLs (no trailing slash) so existing links and SEO keep working.
   trailingSlash: 'never',
+  // Fonts are downloaded at build time and served from our own domain, never from Google's CDN (ADR 0003).
+  fonts: [
+    {
+      provider: fontProviders.fontsource(),
+      name: 'Asap',
+      cssVariable: '--font-asap',
+      weights: [500, 600, 700],
+      styles: ['normal'],
+      subsets: ['latin'],
+      fallbacks: ['system-ui', 'sans-serif'],
+    },
+    {
+      provider: fontProviders.fontsource(),
+      name: 'Inter',
+      cssVariable: '--font-inter',
+      weights: [400, 500, 600],
+      styles: ['normal', 'italic'],
+      subsets: ['latin'],
+      fallbacks: ['system-ui', 'sans-serif'],
+    },
+  ],
   integrations: [
     sanity({
       projectId: PUBLIC_SANITY_PROJECT_ID || 'cy1pembp',
@@ -31,6 +53,7 @@ export default defineConfig({
     }),
   ],
   vite: {
+    plugins: [tailwindcss()],
     // Pre-bundle CommonJS deps used by the Visual Editing overlays (dev server only).
     optimizeDeps: {
       include: [
