@@ -2,6 +2,7 @@
 /**
  * The only script on public pages. Opens and closes the native <dialog>s (menu, «Bestill time»):
  * - `data-dialog-open="<id>"` opens that dialog as a modal. Inside another dialog, that one closes first.
+ * - `data-booking-group="<id>"` on an opener of «Bestill time» selects that group first.
  * - `data-dialog-close` closes the dialog it sits in.
  * - A click on the backdrop closes the dialog, also in browsers without `closedby="any"`.
  * The browser handles Escape, the focus trap and returning focus to the opener.
@@ -19,6 +20,9 @@
       if (dialog instanceof HTMLDialogElement) {
         event.preventDefault()
         opener.closest('dialog')?.close()
+        const group = opener.dataset.bookingGroup
+        const radio = group && dialog.querySelector<HTMLInputElement>(`input[name="booking-group"][value="${CSS.escape(group)}"]`)
+        if (radio) radio.checked = true
         dialog.showModal()
       }
       return

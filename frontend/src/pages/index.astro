@@ -2,6 +2,7 @@
 import {stegaClean} from '@sanity/client/stega'
 import SanityImage from '../components/SanityImage.astro'
 import SectionHeading from '../components/SectionHeading.astro'
+import TreatmentCard from '../components/TreatmentCard.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import {capitalize, excerpt, firstName, formatLongDate, numberWord, todayInNorway} from '../lib/format'
 import {formatPhone, telHref} from '../lib/navigation'
@@ -28,7 +29,6 @@ const courseCards = courses.map((course) => ({
   sessions: (course.sessions ?? []).filter((s) => !s.startDate || s.startDate >= today),
 }))
 
-const practitionerLabel = (n: number) => (n === 1 ? '1 behandler' : `${n} behandlere`)
 const checkIcon = 'M20 6 9 17l-5-5'
 ---
 
@@ -77,20 +77,7 @@ const checkIcon = 'M20 6 9 17l-5-5'
         <SectionHeading id="treatments-heading" heading="Hva vi tilbyr" link={{href: '/behandlinger', label: 'Alle behandlinger og priser'}} />
         <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {treatments.map((t) => (
-            <li class="treatment-card card relative flex min-h-56 flex-col gap-3 p-7">
-              {!!t.practitionerCount && (
-                <span class="text-sm font-semibold text-muted">{practitionerLabel(t.practitionerCount)}</span>
-              )}
-              <h3 class="text-[1.625rem] font-bold">
-                <a href={`/behandlinger/${t.slug}`} class="no-underline after:absolute after:inset-0 after:rounded-card">
-                  {t.name}
-                </a>
-              </h3>
-              <p class="grow text-ink-soft">{t.summary ?? excerpt(t.excerpt)}</p>
-              <span class="font-semibold text-navy" aria-hidden="true">
-                Les mer →
-              </span>
-            </li>
+            <TreatmentCard treatment={t} />
           ))}
         </ul>
       </section>
@@ -295,21 +282,3 @@ const checkIcon = 'M20 6 9 17l-5-5'
   </section>
 </BaseLayout>
 
-<style>
-  .treatment-card {
-    transition: border-color 150ms;
-
-    &:hover {
-      border-color: var(--color-navy);
-    }
-
-    &:has(a:focus-visible) {
-      outline: 3px solid var(--color-navy);
-      outline-offset: 3px;
-
-      & a {
-        outline: none;
-      }
-    }
-  }
-</style>

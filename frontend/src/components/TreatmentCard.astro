@@ -1,0 +1,66 @@
+---
+/**
+ * A treatment in a list: the whole card is clickable, but the link's name is only the treatment's name.
+ * Used on the front page and on /behandlinger.
+ */
+import {excerpt} from '../lib/format'
+import SanityImage from './SanityImage.astro'
+
+interface Props {
+  treatment: {
+    name: string
+    slug: string
+    summary: string | null
+    excerpt: string | null
+    practitionerCount: number | null
+    image?: Parameters<typeof SanityImage>[0]['image']
+  }
+  /** Heading level inside the card, to fit the page's outline. */
+  as?: 'h2' | 'h3'
+  showImage?: boolean
+}
+
+const {treatment: t, as: Heading = 'h3', showImage = false} = Astro.props
+const count = t.practitionerCount ?? 0
+---
+
+<li class="treatment-card card relative flex flex-col overflow-hidden">
+  {
+    showImage && t.image?.asset && (
+      <SanityImage
+        image={{...t.image, alt: '', decorative: true}}
+        widths={[400, 640, 800]}
+        sizes="(min-width: 76rem) 23rem, (min-width: 64rem) 30vw, (min-width: 40rem) 45vw, calc(100vw - 2rem)"
+        aspect={3 / 2}
+        class="aspect-3/2 w-full bg-surface object-cover"
+      />
+    )
+  }
+  <div class="flex min-h-56 grow flex-col gap-3 p-7">
+    {count > 0 && <span class="text-sm font-semibold text-muted">{count === 1 ? '1 behandler' : `${count} behandlere`}</span>}
+    <Heading class="text-[1.625rem] font-bold">
+      <a href={`/behandlinger/${t.slug}`} class="no-underline after:absolute after:inset-0">{t.name}</a>
+    </Heading>
+    <p class="grow text-ink-soft">{t.summary ?? excerpt(t.excerpt)}</p>
+    <span class="font-semibold text-navy" aria-hidden="true">Les mer →</span>
+  </div>
+</li>
+
+<style>
+  .treatment-card {
+    transition: border-color 150ms;
+
+    &:hover {
+      border-color: var(--color-navy);
+    }
+
+    &:has(a:focus-visible) {
+      outline: 3px solid var(--color-navy);
+      outline-offset: 3px;
+
+      & a {
+        outline: none;
+      }
+    }
+  }
+</style>

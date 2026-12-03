@@ -1,0 +1,29 @@
+---
+/** «Forside / Behandlinger / Osteopati». The last item is the current page and isn't a link. */
+interface Props {
+  items: {label: string; href?: string}[]
+}
+
+const {items} = Astro.props
+---
+
+<nav aria-label="Brødsmuler" class="mb-7 text-[0.9375rem] text-muted">
+  <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
+    {
+      items.map((item, i) => (
+        <li class="flex items-center gap-2">
+          {i > 0 && <span aria-hidden="true">/</span>}
+          {item.href ? (
+            <a href={item.href} class="text-muted">
+              {item.label}
+            </a>
+          ) : (
+            <span aria-current="page" class="text-navy">
+              {item.label}
+            </span>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+</nav>
