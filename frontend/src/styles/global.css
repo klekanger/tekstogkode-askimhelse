@@ -327,7 +327,7 @@
 
 /*
  * Page transitions: the browser's cross-document view transitions, no JavaScript.
- * The header stays put while the page content fades and slides up a little.
+ * The header stays put while the page content fades out and the new page fades in.
  * Browsers without support just load the page. Off for people who ask for reduced motion.
  */
 @media (prefers-reduced-motion: no-preference) {
@@ -348,7 +348,7 @@
   }
 
   ::view-transition-new(site-main) {
-    animation: 220ms ease-out 60ms both page-in;
+    animation: 180ms ease-out 60ms both page-in;
   }
 
   /* The header is the same on every page; only the menu marker changes. */
@@ -366,6 +366,5 @@
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
 }
