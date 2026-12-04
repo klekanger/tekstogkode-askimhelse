@@ -327,7 +327,8 @@
 
 /*
  * Page transitions: the browser's cross-document view transitions, no JavaScript.
- * The header stays put while the page content fades out and the new page fades in.
+ * The header stays put. The old content fades out completely before the new content fades in,
+ * so the two pages never show on top of each other.
  * Browsers without support just load the page. Off for people who ask for reduced motion.
  */
 @media (prefers-reduced-motion: no-preference) {
@@ -343,12 +344,21 @@
     view-transition-name: site-main;
   }
 
+  /*
+   * With the mobile menu open, the header and content are hidden behind it. Snapshotting them
+   * on their own would paint them over the menu (the "flash" of the old page), so leave them
+   * in the page snapshot: the menu then fades straight into the new page.
+   */
+  html:has(.menu-dialog[open]) :is(.site-header, .site-main) {
+    view-transition-name: none;
+  }
+
   ::view-transition-old(site-main) {
-    animation: 120ms ease-in both page-out;
+    animation: 150ms ease-in both page-out;
   }
 
   ::view-transition-new(site-main) {
-    animation: 180ms ease-out 60ms both page-in;
+    animation: 200ms ease-out 150ms both page-in;
   }
 
   /* The header is the same on every page; only the menu marker changes. */
