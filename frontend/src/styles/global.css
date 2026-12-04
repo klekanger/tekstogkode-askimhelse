@@ -324,3 +324,48 @@
     }
   }
 }
+
+/*
+ * Page transitions: the browser's cross-document view transitions, no JavaScript.
+ * The header stays put while the page content fades and slides up a little.
+ * Browsers without support just load the page. Off for people who ask for reduced motion.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  .site-header {
+    view-transition-name: site-header;
+  }
+
+  .site-main {
+    view-transition-name: site-main;
+  }
+
+  ::view-transition-old(site-main) {
+    animation: 120ms ease-in both page-out;
+  }
+
+  ::view-transition-new(site-main) {
+    animation: 220ms ease-out 60ms both page-in;
+  }
+
+  /* The header is the same on every page; only the menu marker changes. */
+  ::view-transition-group(site-header) {
+    animation-duration: 0s;
+  }
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
