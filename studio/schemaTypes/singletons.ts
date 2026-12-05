@@ -297,9 +297,9 @@ export const conditionsPage = defineType({
   fields: [
     defineField({
       name: 'showInMenu',
-      title: 'Vis Plager på nettsiden',
+      title: 'Vis "Plager" på nettsiden',
       description:
-        'Slå på når plagene er klare. Da vises «Plager» i hovedmenyen, og sidene blir synlige for besøkende og Google. Før det kan de bare ses i forhåndsvisningen.',
+        'Viser «Plager» i hovedmenyen, og sidene blir synlige for besøkende og Google. Før det kan de bare ses i forhåndsvisningen.',
       type: 'boolean',
       group: 'content',
       initialValue: false,

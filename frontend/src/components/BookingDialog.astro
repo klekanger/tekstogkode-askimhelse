@@ -3,6 +3,7 @@
  * «Bestill time»: pick what to book, then a practitioner, and leave for their booking system (ADR 0004).
  * Opened by any element with `data-dialog-open="booking-dialog"` (see DialogScript.astro).
  * Switching between groups is plain radio buttons and CSS, so it needs no script.
+ * On phones the sheet can also be swiped down to close (the script below).
  */
 import {stegaClean} from '@sanity/client/stega'
 import {bookingGroups, bookingSystemName, bookingSystemsFor} from '../lib/booking'
@@ -42,6 +43,7 @@ const avatar = (image: (typeof practitioners)[number]['image']) =>
 
 <dialog id="booking-dialog" class="booking-dialog" aria-labelledby="booking-title" closedby="any">
   <div class="booking-dialog__panel">
+    <span class="booking-dialog__handle" aria-hidden="true"></span>
     <div class="flex items-start justify-between gap-4">
       <h2 id="booking-title" class="text-h3">Bestill time</h2>
       <button type="button" class="icon-btn -mt-1 -mr-2" data-dialog-close aria-label="Lukk">
@@ -126,6 +128,72 @@ const avatar = (image: (typeof practitioners)[number]['image']) =>
   </div>
 </dialog>
 
+<script>
+  /*
+   * Swipe down to close the sheet on phones. The drag only starts when the sheet is scrolled to the top and the
+   * finger moves down, so scrolling the list and tapping links work as before. Let go past a quarter of the sheet,
+   * or with a quick flick, and it closes; otherwise it springs back. Both use the CSS transitions above, starting
+   * from where the finger left the sheet.
+   */
+  const sheet = document.getElementById('booking-dialog')
+  const phone = window.matchMedia('(width < 40rem)')
+
+  if (sheet instanceof HTMLDialogElement) {
+    let startY = 0
+    let startTime = 0
+    let offset = 0
+    let state: 'idle' | 'pending' | 'dragging' = 'idle'
+
+    const release = (close: boolean) => {
+      sheet.style.removeProperty('transition')
+      sheet.style.removeProperty('transform')
+      if (close) sheet.close()
+      state = 'idle'
+    }
+
+    sheet.addEventListener(
+      'touchstart',
+      (event) => {
+        if (!phone.matches || event.touches.length !== 1 || sheet.scrollTop > 0) return
+        startY = event.touches[0].clientY
+        startTime = event.timeStamp
+        offset = 0
+        state = 'pending'
+      },
+      {passive: true},
+    )
+
+    sheet.addEventListener(
+      'touchmove',
+      (event) => {
+        if (state === 'idle') return
+        const dy = event.touches[0].clientY - startY
+        if (state === 'pending') {
+          if (dy < 0) state = 'idle' // Scrolling up: leave it to the browser.
+          if (dy < 8) return
+          state = 'dragging'
+          sheet.style.transition = 'none'
+        }
+        event.preventDefault()
+        offset = Math.max(0, dy)
+        sheet.style.transform = `translateY(${offset}px)`
+      },
+      {passive: false},
+    )
+
+    sheet.addEventListener('touchend', (event) => {
+      if (state !== 'dragging') {
+        state = 'idle'
+        return
+      }
+      const speed = offset / Math.max(1, event.timeStamp - startTime) // px per ms
+      release(offset > sheet.offsetHeight / 4 || speed > 0.5)
+    })
+
+    sheet.addEventListener('touchcancel', () => state === 'dragging' && release(false))
+  }
+</script>
+
 <style>
   .booking-dialog {
     /* The deceleration curve of iOS sheets: fast start, long gentle stop. */
@@ -140,6 +208,7 @@ const avatar = (image: (typeof practitioners)[number]['image']) =>
     background: #fff;
     color: var(--color-ink);
     box-shadow: 0 24px 64px rgb(38 44 28 / 0.25);
+    overscroll-behavior: contain;
 
     &::backdrop {
       background: rgb(38 44 28 / 0.55);
@@ -242,6 +311,20 @@ const avatar = (image: (typeof practitioners)[number]['image']) =>
       .booking-dialog[open] {
         opacity: 1;
       }
+    }
+  }
+
+  /* The grab handle of a native sheet. Phones only, where the sheet can be swiped down. */
+  .booking-dialog__handle {
+    display: none;
+
+    @media (width < 40rem) {
+      display: block;
+      width: 2.5rem;
+      height: 0.3125rem;
+      margin: -0.75rem auto 0.75rem;
+      border-radius: var(--radius-pill);
+      background: var(--color-border-strong);
     }
   }
 
