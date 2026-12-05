@@ -1,0 +1,180 @@
+---
+/**
+ * Signup form for one course (ADR 0005). It posts to /kurs/pamelding and works without JavaScript.
+ * With JavaScript, the answer replaces the form in place, and choosing a full group changes the button to «venteliste».
+ */
+import {FIELDS, NOTE_MAX} from '../lib/course-signup'
+import {firstName, formatLongDate} from '../lib/format'
+
+interface Props {
+  course: {_id: string; title: string | null}
+  sessions: {
+    _key: string
+    schedule: string | null
+    startDate: string | null
+    startNote: string | null
+    fullyBooked: boolean | null
+    instructor: {name: string | null} | null
+  }[]
+}
+
+const {course, sessions} = Astro.props
+const id = `signup-${course._id.replace(/[^\w-]/g, '')}`
+const only = sessions.length === 1 ? sessions[0] : undefined
+const SIGNUP = 'Send påmelding'
+const WAITLIST = 'Sett meg på venteliste'
+---
+
+<div class="rounded-card bg-surface p-6 sm:p-8" data-signup>
+  <form method="post" action="/kurs/pamelding" class="grid gap-6" aria-labelledby={`${id}-title`} data-signup-form>
+    <div>
+      <h3 id={`${id}-title`} class="mb-1">Meld deg på</h3>
+      <p class="text-[0.9375rem] text-muted">Felt merket * må fylles ut.</p>
+    </div>
+
+    <input type="hidden" name={FIELDS.course} value={course._id} />
+
+    <fieldset>
+      <legend class="mb-3 font-semibold text-moss">Velg kursgruppe *</legend>
+      <div class="grid gap-3">
+        {
+          sessions.map((s) => (
+            <label class="signup-option flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-transparent bg-white px-5 py-4">
+              <input
+                type="radio"
+                name={FIELDS.group}
+                value={s._key}
+                required
+                checked={s === only}
+                data-waitlist={s.fullyBooked ? '' : undefined}
+                class="mt-0.5 size-5 shrink-0 accent-sage"
+              />
+              <span class="grow">
+                <span class="block font-semibold text-moss">
+                  {[s.schedule, s.instructor?.name && `med ${firstName(s.instructor.name)}`].filter(Boolean).join(' · ')}
+                </span>
+                <span class="block text-[0.9375rem] text-muted">{s.startDate ? `Oppstart ${formatLongDate(s.startDate)}` : s.startNote}</span>
+              </span>
+              {s.fullyBooked && <span class="shrink-0 rounded-full bg-surface px-3 py-1 text-sm font-semibold text-moss">Fullt – venteliste</span>}
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+
+    <div class="grid gap-4">
+      <div class="grid gap-1.5">
+        <label for={`${id}-name`} class="font-semibold text-moss">Fullt navn *</label>
+        <input id={`${id}-name`} name={FIELDS.name} type="text" required maxlength="120" autocomplete="name" class="field" />
+      </div>
+      <div class="grid gap-1.5">
+        <label for={`${id}-email`} class="font-semibold text-moss">E-post *</label>
+        <input id={`${id}-email`} name={FIELDS.email} type="email" required maxlength="200" autocomplete="email" class="field" />
+      </div>
+      <div class="grid gap-1.5">
+        <label for={`${id}-phone`} class="font-semibold text-moss">Mobil *</label>
+        <input id={`${id}-phone`} name={FIELDS.phone} type="tel" required maxlength="30" autocomplete="tel" class="field" />
+      </div>
+      <div class="grid gap-1.5">
+        <label for={`${id}-note`} class="font-semibold text-moss">
+          Noe vi bør vite før kurset? <span class="font-normal text-muted">(valgfritt)</span>
+        </label>
+        <textarea id={`${id}-note`} name={FIELDS.note} rows="3" maxlength={NOTE_MAX} aria-describedby={`${id}-note-help`} class="field resize-y"
+        ></textarea>
+        <span id={`${id}-note-help`} class="text-[0.9375rem] text-muted">Ikke skriv helseopplysninger her. Det tar vi i en samtale.</span>
+      </div>
+    </div>
+
+    <!-- Honeypot: hidden from people and screen readers. Bots that fill it in get a fake «takk». -->
+    <div class="absolute -left-[9999px]" aria-hidden="true">
+      <label>
+        Ikke fyll ut dette feltet
+        <input type="text" name={FIELDS.trap} tabindex="-1" autocomplete="off" />
+      </label>
+    </div>
+
+    <label class="flex cursor-pointer items-start gap-3 text-[0.9375rem] text-ink-soft">
+      <input type="checkbox" name={FIELDS.consent} value="ja" required class="mt-0.5 size-5 shrink-0 accent-sage" />
+      <span>
+        Jeg godtar at Askim Helse bruker opplysningene for å administrere kurset, jf. <a href="/personvern">personvernerklæringen</a>. *
+      </span>
+    </label>
+
+    <div role="alert" class="empty:hidden rounded-2xl bg-white px-5 py-4 font-semibold text-moss" data-signup-error></div>
+
+    <div class="grid gap-3">
+      <button type="submit" class="btn btn-primary btn-lg justify-self-start" data-signup-submit data-label={SIGNUP} data-waitlist-label={WAITLIST}>
+        {only?.fullyBooked ? WAITLIST : SIGNUP}
+      </button>
+      <p class="text-[0.9375rem] text-muted">Du får en bekreftelse på e-post.</p>
+    </div>
+  </form>
+
+  <template data-signup-done>
+    <div class="grid gap-3" role="status">
+      <h3 tabindex="-1" class="focus-visible:outline-none" data-title></h3>
+      <p class="text-ink-soft" data-text></p>
+      <p class="font-semibold text-moss" data-summary></p>
+    </div>
+  </template>
+</div>
+
+<script>
+  /* Sends the form in the background, shows the answer in place, and labels the button for the group chosen. */
+  for (const box of document.querySelectorAll<HTMLElement>('[data-signup]')) {
+    const form = box.querySelector<HTMLFormElement>('[data-signup-form]')
+    const button = box.querySelector<HTMLButtonElement>('[data-signup-submit]')
+    const errorBox = box.querySelector<HTMLElement>('[data-signup-error]')
+    const done = box.querySelector<HTMLTemplateElement>('[data-signup-done]')
+    if (!form || !button || !errorBox || !done) continue
+
+    const label = () => {
+      const picked = form.querySelector<HTMLInputElement>('input[type="radio"]:checked')
+      return picked?.hasAttribute('data-waitlist') ? button.dataset.waitlistLabel! : button.dataset.label!
+    }
+    form.addEventListener('change', () => (button.textContent = label()))
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      if (button.getAttribute('aria-disabled') === 'true') return
+      button.setAttribute('aria-disabled', 'true')
+      button.textContent = 'Sender …'
+      errorBox.textContent = ''
+
+      let result: {ok: boolean; title: string; text: string; summary?: string; errors?: string[]}
+      try {
+        const response = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {Accept: 'application/json'}})
+        result = await response.json()
+      } catch {
+        // No answer we can read: let the browser post the form and show the server's page instead.
+        HTMLFormElement.prototype.submit.call(form)
+        return
+      }
+
+      if (result.ok) {
+        const answer = done.content.cloneNode(true) as DocumentFragment
+        answer.querySelector('[data-title]')!.textContent = result.title
+        answer.querySelector('[data-text]')!.textContent = result.text
+        answer.querySelector('[data-summary]')!.textContent = result.summary ?? ''
+        box.replaceChildren(answer)
+        box.querySelector<HTMLElement>('[data-title]')?.focus()
+        return
+      }
+
+      errorBox.textContent = [result.text, ...(result.errors ?? [])].join(' ')
+      button.removeAttribute('aria-disabled')
+      button.textContent = label()
+    })
+  }
+</script>
+
+<style>
+  .signup-option:has(input:checked) {
+    border-color: var(--color-sage);
+  }
+
+  .signup-option:has(input:focus-visible) {
+    outline: 3px solid var(--color-moss);
+    outline-offset: 2px;
+  }
+</style>

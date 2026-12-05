@@ -1,0 +1,65 @@
+---
+/**
+ * Receives the course signup form (ADR 0005).
+ * - With JavaScript, the form posts here with `Accept: application/json` and shows the answer in place.
+ * - Without it, the browser posts the form and this page shows the answer.
+ * POST responses are never cached (src/middleware.ts). A plain visit goes back to /kurs.
+ */
+import PageHeader from '../../components/PageHeader.astro'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import {handleSignup, type SignupResult} from '../../lib/course-signup'
+
+if (Astro.request.method !== 'POST') return Astro.redirect('/kurs', 303)
+
+let result: SignupResult
+try {
+  result = await handleSignup(await Astro.request.formData())
+} catch (error) {
+  console.error('[course-signup] Unexpected error:', error)
+  result = {
+    ok: false,
+    status: 500,
+    title: 'Påmeldingen ble ikke sendt',
+    text: 'Noe gikk galt hos oss. Prøv igjen om litt, eller ta kontakt med klinikken.',
+    errors: [],
+  }
+}
+
+if (Astro.request.headers.get('accept')?.includes('application/json')) {
+  return Response.json(result, {status: result.status, headers: {'Cache-Control': 'private, no-store'}})
+}
+Astro.response.status = result.status
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+---
+
+<BaseLayout title={result.title} noindex>
+  <PageHeader heading={result.title} parents={[{label: 'Kurs og trening', href: '/kurs'}]} />
+  <div class="container-page grid max-w-3xl gap-5 py-12 lg:py-16">
+    <p class="text-lead text-ink-soft">{result.text}</p>
+    {
+      result.ok && result.summary && <p class="font-semibold text-moss">{result.summary}</p>
+    }
+    {
+      !result.ok && result.errors.length > 0 && (
+        <ul class="list-disc pl-6 text-ink-soft">
+          {result.errors.map((error) => (
+            <li>{error}</li>
+          ))}
+        </ul>
+      )
+    }
+    <p>
+      {
+        result.ok ? (
+          <a href="/kurs" class="btn btn-secondary">
+            Tilbake til kursene
+          </a>
+        ) : (
+          <a href="/kurs" class="btn btn-primary" onclick="if (history.length > 1) { history.back(); return false }">
+            Tilbake til skjemaet
+          </a>
+        )
+      }
+    </p>
+  </div>
+</BaseLayout>

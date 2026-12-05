@@ -138,6 +138,16 @@ export const COURSES_QUERY = defineQuery(`{
   }
 }`)
 
+/** What the course signup needs, read fresh on the server so a full group or a removed course can't slip through. */
+export const COURSE_SIGNUP_QUERY = defineQuery(`{
+  "course": *[_type == "course" && _id == $id && visible != false][0] {
+    _id, title, "slug": slug.current, signupUrl,
+    "recipient": coalesce(signupEmail, *[_type == "siteSettings" && _id == "siteSettings"][0].email),
+    sessions[] {_key, schedule, startDate, startNote, fullyBooked, instructor->{name}}
+  },
+  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {title, phone, email, address}
+}`)
+
 export const CONTACT_QUERY = defineQuery(`{
   "page": *[_type == "contactPage" && _id == "contactPage"][0] {
     heading, intro, showMap, showStaffPhones, ${seoFields}

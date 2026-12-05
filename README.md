@@ -36,6 +36,8 @@ PUBLIC_SANITY_DATASET=production
 PUBLIC_SANITY_STUDIO_URL=http://localhost:3333    # where click-to-edit overlays point
 PUBLIC_SITE_URL=http://localhost:4321
 SANITY_API_READ_TOKEN=                            # Viewer token, server only, used in draft mode
+SMTP2GO_API_KEY=                                  # course signups (ADR 0005); leave empty locally to log the emails instead
+SIGNUP_FROM_EMAIL=                                # e.g. "Askim Helse <pamelding@askimhelse.no>"
 ```
 
 `PREVIEW_HOST` is only needed on Vercel (see below). Locally, every request counts as the preview host.
@@ -80,6 +82,8 @@ The frontend runs on Vercel with `@astrojs/vercel` (ADR 0001). One-time project 
    | `PUBLIC_SANITY_STUDIO_URL` | all | `https://askimhelse.sanity.studio` |
    | `PUBLIC_SITE_URL` | Production | `https://askimhelse.no` |
    | `SANITY_API_READ_TOKEN` | all (sensitive) | Viewer token |
+   | `SMTP2GO_API_KEY` | all (sensitive) | API key from the clinic's SMTP2GO account, for course signups (ADR 0005) |
+   | `SIGNUP_FROM_EMAIL` | all | `Askim Helse <pamelding@askimhelse.no>`, on a domain verified in SMTP2GO |
    | `PREVIEW_HOST` | Production | the editors' preview hostname, e.g. `forhandsvisning.askimhelse.no` |
 
 3. Add the production domain and the preview hostname to the project. Both serve the same deployment.

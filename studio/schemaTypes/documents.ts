@@ -230,7 +230,20 @@ export const course = defineType({
       ],
     }),
     defineField({name: 'body', title: 'Beskrivelse', type: 'blockContent'}),
-    defineField({name: 'signupUrl', title: 'Lenke til påmelding', type: 'url'}),
+    defineField({
+      name: 'signupEmail',
+      title: 'Påmeldinger sendes til',
+      description:
+        'E-postadressen som får påmeldinger fra skjemaet på nettsiden. Står den tom, brukes klinikkens e-post fra Innstillinger. Bruk en adresse på klinikken, ikke en privat.',
+      type: 'string',
+      validation: (r) => r.email(),
+    }),
+    defineField({
+      name: 'signupUrl',
+      title: 'Lenke til ekstern påmelding',
+      description: 'Bare hvis påmeldingen skjer i et annet system. Da vises en lenke dit i stedet for skjemaet.',
+      type: 'url',
+    }),
     visible,
     sortOrder,
   ],
