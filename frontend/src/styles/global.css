@@ -53,6 +53,7 @@
   html {
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
+    /* Room for the sticky header (about 4 rem on phones, 5.3 rem on desktop) when jumping to an anchor. */
     scroll-padding-top: 6rem;
   }
 
