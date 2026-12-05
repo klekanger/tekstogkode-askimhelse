@@ -99,6 +99,7 @@ export type Course = {
     _key: string;
   }>;
   body?: BlockContent;
+  signupEmail?: string;
   signupUrl?: string;
   visible?: boolean;
   sortOrder?: number;
@@ -1111,6 +1112,39 @@ export type COURSES_QUERY_RESULT = {
 };
 
 // Source: ../frontend/src/sanity/lib/queries.ts
+// Variable: COURSE_SIGNUP_QUERY
+// Query: {  "course": *[_type == "course" && _id == $id && visible != false][0] {    _id, title, "slug": slug.current, signupUrl,    "recipient": coalesce(signupEmail, *[_type == "siteSettings" && _id == "siteSettings"][0].email),    sessions[] {_key, schedule, startDate, startNote, fullyBooked, instructor->{name}}  },  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {title, phone, email, address}}
+export type COURSE_SIGNUP_QUERY_RESULT = {
+  course: {
+    _id: string;
+    title: string;
+    slug: string;
+    signupUrl: string | null;
+    recipient: string | null;
+    sessions: Array<{
+      _key: string;
+      schedule: string | null;
+      startDate: string | null;
+      startNote: string | null;
+      fullyBooked: boolean | null;
+      instructor: {
+        name: string;
+      } | null;
+    }> | null;
+  } | null;
+  settings: {
+    title: string;
+    phone: string | null;
+    email: string | null;
+    address: {
+      street?: string;
+      postalCode?: string;
+      city?: string;
+    } | null;
+  } | null;
+};
+
+// Source: ../frontend/src/sanity/lib/queries.ts
 // Variable: CONTACT_QUERY
 // Query: {  "page": *[_type == "contactPage" && _id == "contactPage"][0] {    heading, intro, showMap, showStaffPhones,   seo {title, description, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}}  },  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {    phone, email, address, mapsUrl, mapImage {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}, mapCredit, facebookUrl, instagramUrl,    openingHours[] {_key, days, opens, closes}  },  "employees": *[_type == "employee" && visible != false && (defined(phone) || defined(email))] | order(sortOrder asc) {    _id, name, "slug": slug.current, role, phone, email  }}
 export type CONTACT_QUERY_RESULT = {
@@ -1281,6 +1315,7 @@ declare global {
     '{\n  "treatment": *[_type == "treatment" && slug.current == $slug && visible != false][0] {\n    _id, name, "slug": slug.current, profession, summary, body, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n},\n    faq[] {_key, question, answer},\n    "practitioners": practitioners[@->visible != false]->{\n      _id, name, "slug": slug.current, role, professions, bookingUrl, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n    },\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "priceGroups": *[_type == "priceList" && _id == "priceList"][0].groups[treatment->slug.current == $slug] {\n    _key, title, subtitle, items[] {_key, label, price, note}\n  },\n  "others": *[_type == "treatment" && visible != false && defined(slug.current) && slug.current != $slug] | order(sortOrder asc) {\n    _id, name, "slug": slug.current\n  }\n}': TREATMENT_QUERY_RESULT;
     '{\n  "page": *[_type == "priceList" && _id == "priceList"][0] {\n    heading, intro, points, footnote,\n    groups[] {\n      _key, title, subtitle,\n      items[] {_key, label, price, note},\n      treatment->{\n        name, "slug": slug.current, profession,\n        "practitioners": practitioners[@->visible != false]->{name, professions}\n      }\n    },\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    phone, email, cancellationPolicy, paymentMethods\n  }\n}': PRICES_QUERY_RESULT;
     '{\n  "intro": *[_type == "homePage" && _id == "homePage"][0].coursesIntro,\n  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {\n    _id, title, "slug": slug.current, duration, price, body, signupUrl,\n    sessions[] {_key, schedule, startDate, startNote, fullyBooked, instructor->{_id, name, "slug": slug.current, phone, email}}\n  }\n}': COURSES_QUERY_RESULT;
+    '{\n  "course": *[_type == "course" && _id == $id && visible != false][0] {\n    _id, title, "slug": slug.current, signupUrl,\n    "recipient": coalesce(signupEmail, *[_type == "siteSettings" && _id == "siteSettings"][0].email),\n    sessions[] {_key, schedule, startDate, startNote, fullyBooked, instructor->{name}}\n  },\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {title, phone, email, address}\n}': COURSE_SIGNUP_QUERY_RESULT;
     '{\n  "page": *[_type == "contactPage" && _id == "contactPage"][0] {\n    heading, intro, showMap, showStaffPhones, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    phone, email, address, mapsUrl, mapImage {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}, mapCredit, facebookUrl, instagramUrl,\n    openingHours[] {_key, days, opens, closes}\n  },\n  "employees": *[_type == "employee" && visible != false && (defined(phone) || defined(email))] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, role, phone, email\n  }\n}': CONTACT_QUERY_RESULT;
     '\n  *[_type == "page" && slug.current == $slug][0] {\n    _id, title, body, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  }\n': PAGE_QUERY_RESULT;
     '{\n  "page": *[_type == "page" && slug.current == "personvern"][0] {_id, title, body, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n},\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {title, phone, email, address},\n  "bookingUrls": *[_type == "employee" && visible != false && defined(bookingUrl)].bookingUrl\n}': PRIVACY_QUERY_RESULT;

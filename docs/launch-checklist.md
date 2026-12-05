@@ -56,7 +56,8 @@ Do **not** run the WordPress import again once the clinic has started editing. `
 
 ### Kurs
 
-- [ ] Sign-up link per course. Without one, the page has no «Meld deg på» button.
+- [ ] «Påmeldinger sendes til» per course, or the clinic's email in Innstillinger. Signups from the form go there (ADR 0005).
+- [ ] Clear «Lenke til ekstern påmelding» on courses that should use the form. A link there replaces the form.
 - [ ] Groups whose start date has passed are hidden automatically. Add the next groups.
 
 ### Sider
@@ -75,6 +76,11 @@ Do **not** run the WordPress import again once the clinic has started editing. `
 
 - [ ] **(blocker)** Get WordPress admin access, a full backup, and control of the domain's DNS from the current provider.
 - [ ] **(blocker)** Write down the current DNS records, **especially MX, SPF, DKIM and DMARC for email** (`post@askimhelse.no` and the practitioners' addresses). Moving the website must not move or break email.
+- [ ] **(blocker)** Course signup email (ADR 0005):
+  - an SMTP2GO account owned by the clinic, with its data processing agreement accepted
+  - `askimhelse.no` verified as a sender domain: add SMTP2GO's SPF/DKIM records next to the existing email records, without touching MX
+  - `SMTP2GO_API_KEY` and `SIGNUP_FROM_EMAIL` set in Vercel
+  - a test signup sent through the production deployment
 - [ ] Decide on analytics. ADR 0003 allows cookieless analytics (Vercel Web Analytics) without a banner. If it's turned on, add a section to the Personvern text.
 - [ ] Run the `Preview checks` workflow (or `BASE_URL=… pnpm test` and Lighthouse) against the production deployment with real content.
 

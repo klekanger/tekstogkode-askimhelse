@@ -5,6 +5,9 @@ import {UserIcon} from '@sanity/icons/User'
 import {defineArrayMember, defineField, defineType} from 'sanity'
 import {imageField} from './objects.ts'
 
+/** Today's date in Norway as «YYYY-MM-DD», the same comparison the website uses to hide past course groups. */
+const todayInNorway = () => new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Oslo'}).format(new Date())
+
 /** The professions a visitor can book. Used by the «Bestill time» chooser (ADR 0004). */
 export const PROFESSIONS = [
   {title: 'Osteopat', value: 'osteopat'},
@@ -198,17 +201,34 @@ export const course = defineType({
               description: 'Første kursdag. Gruppen skjules på nettsiden når datoen har passert.',
               type: 'date',
               options: {dateFormat: 'DD.MM.YYYY'},
+              validation: (r) =>
+                r
+                  .custom((date: string | undefined) =>
+                    date && date < todayInNorway()
+                      ? 'Datoen har passert, så gruppen vises ikke lenger på nettsiden. Legg inn neste oppstart, eller fjern gruppen.'
+                      : true,
+                  )
+                  .warning(),
             }),
             defineField({
               name: 'startNote',
               title: 'Merknad om oppstart',
               description: 'Brukes når datoen ikke er klar, f.eks. «Slutten av oktober – mer info kommer».',
               type: 'string',
-              validation: (r) =>
+              validation: (r) => [
                 r.custom((note, context) => {
                   const session = context.parent as {startDate?: string} | undefined
                   return session?.startDate || note ? true : 'Fyll ut oppstartsdato eller en merknad.'
                 }),
+                r
+                  .custom((note, context) => {
+                    const session = context.parent as {startDate?: string} | undefined
+                    return note && !session?.startDate
+                      ? 'Uten oppstartsdato vises gruppen, og tar imot påmeldinger, til noen fjerner den. Legg inn datoen når den er klar.'
+                      : true
+                  })
+                  .warning(),
+              ],
             }),
             defineField({name: 'instructor', title: 'Kursholder', type: 'reference', to: [{type: 'employee'}]}),
             defineField({name: 'fullyBooked', title: 'Fullbooket', type: 'boolean', initialValue: false}),
@@ -222,7 +242,9 @@ export const course = defineType({
               full: 'fullyBooked',
             },
             prepare: ({title, startDate, startNote, instructor, full}) => ({
-              title: full ? `${title} – FULLBOOKET` : title,
+              title: [title, startDate && startDate < todayInNorway() ? 'SKJULT, DATOEN HAR PASSERT' : full && 'FULLBOOKET']
+                .filter(Boolean)
+                .join(' – '),
               subtitle: [startDate?.split('-').reverse().join('.') ?? startNote, instructor].filter(Boolean).join(' · '),
             }),
           },
@@ -230,7 +252,20 @@ export const course = defineType({
       ],
     }),
     defineField({name: 'body', title: 'Beskrivelse', type: 'blockContent'}),
-    defineField({name: 'signupUrl', title: 'Lenke til påmelding', type: 'url'}),
+    defineField({
+      name: 'signupEmail',
+      title: 'Påmeldinger sendes til',
+      description:
+        'E-postadressen som får påmeldinger fra skjemaet på nettsiden. Står den tom, brukes klinikkens e-post fra Innstillinger. Bruk en adresse på klinikken, ikke en privat.',
+      type: 'string',
+      validation: (r) => r.email(),
+    }),
+    defineField({
+      name: 'signupUrl',
+      title: 'Lenke til ekstern påmelding',
+      description: 'Bare hvis påmeldingen skjer i et annet system. Da vises en lenke dit i stedet for skjemaet.',
+      type: 'url',
+    }),
     visible,
     sortOrder,
   ],
