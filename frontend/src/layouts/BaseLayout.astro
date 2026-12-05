@@ -39,7 +39,7 @@ const {data} = await loadQuery<LAYOUT_QUERY_RESULT>({
   ...getDraftModeProps(Astro),
 })
 
-const {settings, treatments, practitioners, courses} = data
+const {settings, treatments, practitioners, courses, showConditions} = data
 const siteName = stegaClean(settings?.title) || 'Askim Helse'
 const site = Astro.site ?? new URL(Astro.url.origin)
 const clinicImage = settings?.defaultShareImage?.asset
@@ -70,7 +70,7 @@ const clinicImage = settings?.defaultShareImage?.asset
   <body class="flex min-h-dvh flex-col">
     <a href="#main" class="skip-link">Hopp til innholdet</a>
 
-    <SiteHeader siteName={siteName} phone={settings?.phone} />
+    <SiteHeader siteName={siteName} phone={settings?.phone} showConditions={showConditions} />
 
     <main id="main" tabindex="-1" class="site-main flex-1 focus:outline-none">
       <slot />

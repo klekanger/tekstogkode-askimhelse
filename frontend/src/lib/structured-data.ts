@@ -113,6 +113,34 @@ export function treatment(t: TreatmentData, site: URL): Json {
   })
 }
 
+export interface ConditionData {
+  name: string
+  description?: string | null
+  url: URL
+  image?: string
+  treatments: string[]
+}
+
+/** A condition page: the page is about the condition, and names the treatments the clinic offers for it. */
+export function condition(c: ConditionData, site: URL): Json {
+  return compact({
+    '@context': SCHEMA,
+    '@type': 'MedicalWebPage',
+    url: c.url.href,
+    name: c.name,
+    description: c.description,
+    image: c.image,
+    inLanguage: 'nb',
+    publisher: {'@id': clinicId(site)},
+    about: compact({
+      '@type': 'MedicalCondition',
+      name: c.name,
+      description: c.description,
+      possibleTreatment: c.treatments.map((name) => ({'@type': 'MedicalTherapy', name})),
+    }),
+  })
+}
+
 export function faq(items: {question: string; answer: string}[]): Json {
   return {
     '@context': SCHEMA,
