@@ -60,7 +60,7 @@ const people = employees.map((e) =>
       <Breadcrumbs items={[{label: 'Forside', href: '/'}, {label: 'Om oss'}]} />
       <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14">
         <div>
-          <span class="mb-5 block h-1 w-12 rounded-full bg-red" aria-hidden="true"></span>
+          <span class="mb-5 block h-1 w-12 rounded-full bg-sage" aria-hidden="true"></span>
           <h1 class="mb-5 text-display">{h1}</h1>
           {page?.summary && <p class="text-lead text-ink-soft">{page.summary}</p>}
         </div>
@@ -82,9 +82,9 @@ const people = employees.map((e) =>
       <section class="container-page pt-12 lg:pt-16" aria-label="Kort om klinikken">
         <dl class="grid gap-5 sm:grid-cols-3">
           {facts.map((fact) => (
-            <div class="flex flex-col-reverse border-t-2 border-navy py-6">
+            <div class="flex flex-col-reverse border-t-2 border-moss py-6">
               <dt class="text-ink-soft">{fact.label}</dt>
-              <dd class="mb-2 font-heading text-[2.75rem] leading-none font-bold text-navy">{fact.value}</dd>
+              <dd class="mb-2 font-heading text-[2.75rem] leading-none font-bold text-moss">{fact.value}</dd>
             </div>
           ))}
         </dl>
@@ -117,7 +117,7 @@ const people = employees.map((e) =>
     employees.length > 0 && (
       <section id="behandlere" class="bg-surface" aria-labelledby="team-heading">
         <div class="container-page py-16 lg:py-22">
-          <span class="mb-5 block h-1 w-12 rounded-full bg-red" aria-hidden="true" />
+          <span class="mb-5 block h-1 w-12 rounded-full bg-sage" aria-hidden="true" />
           <h2 id="team-heading" class="mb-10">{page?.staffHeading ?? 'Behandlerne våre'}</h2>
           <ul class="grid gap-6 xl:grid-cols-2">
             {employees.map((e) => {
@@ -184,7 +184,7 @@ const people = employees.map((e) =>
   {
     recruitment?.heading && (
       <section class="container-page py-16 lg:py-22" aria-labelledby="recruitment-heading">
-        <div class="on-dark flex flex-col items-start justify-between gap-8 rounded-[2rem] bg-navy p-8 sm:p-14 lg:flex-row lg:items-center">
+        <div class="on-dark flex flex-col items-start justify-between gap-8 rounded-[2rem] bg-moss p-8 sm:p-14 lg:flex-row lg:items-center">
           <div class="max-w-2xl">
             <h2 id="recruitment-heading" class="mb-3 text-white">{recruitment.heading}</h2>
             {recruitment.text && <p class="text-lg text-on-dark-muted">{recruitment.text}</p>}

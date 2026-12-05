@@ -31,7 +31,7 @@ const hours = openingHoursLines(settings?.openingHours)
       address?.street && (
         <>
           <dt class="text-muted">Adresse</dt>
-          <dd class="font-medium text-navy">
+          <dd class="font-medium text-moss">
             {address.street}, {address.postalCode} {address.city}
           </dd>
         </>
@@ -65,7 +65,7 @@ const hours = openingHoursLines(settings?.openingHours)
       hours.length > 0 && (
         <>
           <dt class="text-muted">Åpningstider</dt>
-          <dd class="font-medium text-navy">
+          <dd class="font-medium text-moss">
             {hours.map((line) => (
               <span class="block">
                 {line.days} {line.hours}

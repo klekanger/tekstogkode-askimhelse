@@ -10,17 +10,20 @@ Rules every change to the site follows. The reasons behind the bigger choices ar
 ## Styling
 
 - Tailwind v4 through `@tailwindcss/vite`. Design tokens live in `@theme` in `frontend/src/styles/global.css`, and nothing else defines colours, fonts or radii.
-- Palette A:
+- Green palette, matched to the clinic's wall colour (Jotun 7685 Subtle Green). From the design canvas, «Fargepalett – grønn».
 
-  | Token | Value |
-  |---|---|
-  | navy | `#152248` |
-  | navy-dark (footer) | `#131e3c` |
-  | red accent | `#cf1d22` |
-  | body text | `#2b3348` / `#3a4256` |
-  | muted text | `#5b6478` |
-  | surface | `#eef3f6` |
-  | border | `#dfe5ec` |
+  | Token | Value | Use |
+  |---|---|---|
+  | moss | `#373e28` | Headings, links, dark boxes |
+  | moss-dark | `#262c1c` | Footer |
+  | sage | `#4e6237` | Accent: «Bestill time», short rules, current page |
+  | sage-dark | `#3f5029` | Hover on sage buttons |
+  | ink / ink-soft | `#303229` / `#45483c` | Body text / lead and card text |
+  | muted | `#5a5f4f` | Eyebrows, metadata |
+  | surface | `#e6e7e1` | Intro sections, course section |
+  | border | `#d7d9cf` | Cards and rows |
+  | border-strong | `#858a76` | Borders that identify a control (3:1) |
+  | logo | `#152248` | The logo keeps its own navy |
 
 - Fonts: Asap 500/600/700 for headings and Inter 400/500/600 for body text. They are self-hosted with a Latin subset that includes æøå, and are never loaded from Google's CDN (ADR 0003).
 - No Tailwind Typography plugin. Portable Text is styled by the `.prose` rules in `global.css`: a 60–75 character measure, line-height 1.6 and `text-wrap: pretty`.

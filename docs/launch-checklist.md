@@ -41,7 +41,7 @@ Do **not** run the WordPress import again once the clinic has started editing. `
 
 ### Forside
 
-- [ ] Small text above the heading, short points under the buttons, a note in the navy box and the course intro (all optional, empty now).
+- [ ] Small text above the heading, short points under the buttons, a note in the dark box and the course intro (all optional, empty now).
 - [ ] Alt text on the hero image, or tick «Bildet er bare pynt».
 - [ ] Who owns the clinic? The old home page and Om oss disagree (Emilie Sørlie).
 

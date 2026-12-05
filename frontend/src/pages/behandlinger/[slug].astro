@@ -84,8 +84,8 @@ const structuredData = [
 
   <!-- Prices first on phones, beside the text on desktop -->
   <div class="container-page grid items-start gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14 lg:py-16">
-    <aside aria-labelledby="booking-heading" class="lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1">
-      <div class="card flex flex-col gap-5 p-7 shadow-[0_10px_30px_rgb(21_34_72/0.06)]">
+    <aside aria-labelledby="booking-heading" class="lg:sticky lg:top-28 lg:col-start-2 lg:row-start-1">
+      <div class="card flex flex-col gap-5 p-7 shadow-[0_10px_30px_rgb(55_62_40/0.06)]">
         <h2 id="booking-heading" class="text-h3 font-bold">{prices.length > 0 ? 'Priser' : 'Bestill time'}</h2>
         {
           prices.map((group) => (
@@ -99,7 +99,7 @@ const structuredData = [
                       {item.label}
                       {item.note && <span class="block text-sm text-muted">{item.note}</span>}
                     </dt>
-                    <dd class="font-semibold whitespace-nowrap text-navy">{formatPrice(item.price)}</dd>
+                    <dd class="font-semibold whitespace-nowrap text-moss">{formatPrice(item.price)}</dd>
                   </div>
                 ))}
               </dl>
@@ -180,7 +180,7 @@ const structuredData = [
         <div class="max-w-3xl divide-y divide-border border-y border-border">
           {treatment.faq.map((item) => (
             <details class="faq group">
-              <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-heading text-lg font-semibold text-navy">
+              <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-heading text-lg font-semibold text-moss">
                 {item.question}
                 <span aria-hidden="true" class="text-2xl leading-none transition-transform group-open:rotate-45">+</span>
               </summary>
