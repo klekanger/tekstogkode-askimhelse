@@ -55,6 +55,11 @@
     -webkit-text-size-adjust: 100%;
     /* Room for the sticky header (about 4 rem on phones, 5.3 rem on desktop) when jumping to an anchor. */
     scroll-padding-top: 6rem;
+
+    /* Glide to in-page anchors such as «Se behandling». Instant for people who ask for reduced motion. */
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
