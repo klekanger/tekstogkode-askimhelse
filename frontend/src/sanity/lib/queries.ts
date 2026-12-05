@@ -38,7 +38,8 @@ export const LAYOUT_QUERY = defineQuery(`{
   },
   "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {
     _id, title, "slug": slug.current, sessions[] {_key, schedule, startDate, fullyBooked, "instructor": instructor->name}
-  }
+  },
+  "showConditions": *[_type == "conditionsPage" && _id == "conditionsPage"][0].showInMenu == true
 }`)
 
 /** Card fields shared by the front page and /behandlinger. */
@@ -112,6 +113,37 @@ export const TREATMENT_QUERY = defineQuery(`{
   }
 }`)
 
+/** /plager. `showInMenu` also decides whether visitors may see the pages at all (see `src/lib/conditions.ts`). */
+export const CONDITIONS_QUERY = defineQuery(`{
+  "page": *[_type == "conditionsPage" && _id == "conditionsPage"][0] {
+    showInMenu, heading, intro, unsure {heading, text}, ${seoFields}
+  },
+  "conditions": *[_type == "condition" && visible != false && defined(slug.current)] | order(sortOrder asc, name asc) {
+    _id, name, "slug": slug.current, area, summary,
+    "treatments": treatments[item->visible != false].item->{_id, "name": coalesce(name, title)}
+  },
+  "phone": *[_type == "siteSettings" && _id == "siteSettings"][0].phone
+}`)
+
+export const CONDITION_QUERY = defineQuery(`{
+  "page": *[_type == "conditionsPage" && _id == "conditionsPage"][0] {showInMenu, helpText},
+  "condition": *[_type == "condition" && slug.current == $slug && visible != false][0] {
+    _id, name, "slug": slug.current, area, summary, image {${imageFields}}, body, selfCare, warningSigns,
+    helpHeading, treatmentsIntro,
+    "treatments": treatments[item->visible != false] {
+      _key, text,
+      "item": item->{
+        _type, _id, "name": coalesce(name, title), "slug": slug.current, summary, profession,
+        "excerpt": pt::text(body[style == "normal"][0]),
+        "practitioners": practitioners[@->visible != false]->{_id, professions}
+      }
+    },
+    "related": related[@->visible != false && defined(@->slug.current)]->{_id, name, "slug": slug.current},
+    ${seoFields}
+  },
+  "phone": *[_type == "siteSettings" && _id == "siteSettings"][0].phone
+}`)
+
 export const PRICES_QUERY = defineQuery(`{
   "page": *[_type == "priceList" && _id == "priceList"][0] {
     heading, intro, points, footnote,
@@ -178,5 +210,7 @@ export const SITEMAP_QUERY = defineQuery(`{
   "singletons": *[_id in ["homePage", "treatmentsPage", "priceList", "aboutPage", "contactPage"]] {_id, _updatedAt},
   "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt},
   "courses": *[_type == "course" && visible != false] {_updatedAt},
-  "pages": *[_type == "page" && defined(slug.current)] {"slug": slug.current, _updatedAt}
+  "pages": *[_type == "page" && defined(slug.current)] {"slug": slug.current, _updatedAt},
+  "conditionsPage": *[_type == "conditionsPage" && _id == "conditionsPage"][0] {showInMenu, _updatedAt},
+  "conditions": *[_type == "condition" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt}
 }`)

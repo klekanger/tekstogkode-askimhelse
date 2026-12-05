@@ -1,3 +1,4 @@
+import {ActivityIcon} from '@sanity/icons/Activity'
 import {CalendarIcon} from '@sanity/icons/Calendar'
 import {CogIcon} from '@sanity/icons/Cog'
 import {CreditCardIcon} from '@sanity/icons/CreditCard'
@@ -16,6 +17,7 @@ export const singletonTypes = new Set([
   'homePage',
   'aboutPage',
   'treatmentsPage',
+  'conditionsPage',
   'priceList',
   'contactPage',
 ])
@@ -47,6 +49,8 @@ export const structure: StructureResolver = (S) =>
       S.divider(),
       singleton(S, 'treatmentsPage', 'Behandlinger – introtekst', ListIcon),
       sortedList(S, 'treatment', 'Behandlinger', HeartIcon),
+      singleton(S, 'conditionsPage', 'Plager – side og visning', ListIcon),
+      sortedList(S, 'condition', 'Plager', ActivityIcon),
       sortedList(S, 'employee', 'Ansatte', UsersIcon),
       sortedList(S, 'course', 'Kurs', CalendarIcon),
       singleton(S, 'priceList', 'Priser', CreditCardIcon),

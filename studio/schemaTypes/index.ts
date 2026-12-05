@@ -1,6 +1,6 @@
-import {course, employee, page, treatment} from './documents.ts'
+import {condition, course, employee, page, treatment} from './documents.ts'
 import {blockContent, linkItem, seo} from './objects.ts'
-import {aboutPage, contactPage, homePage, priceList, siteSettings, treatmentsPage} from './singletons.ts'
+import {aboutPage, conditionsPage, contactPage, homePage, priceList, siteSettings, treatmentsPage} from './singletons.ts'
 
 export const schemaTypes = [
   // Objekter
@@ -12,10 +12,12 @@ export const schemaTypes = [
   homePage,
   aboutPage,
   treatmentsPage,
+  conditionsPage,
   priceList,
   contactPage,
   // Dokumenttyper
   treatment,
+  condition,
   employee,
   course,
   page,

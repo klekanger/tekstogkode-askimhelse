@@ -128,6 +128,9 @@ const avatar = (image: (typeof practitioners)[number]['image']) =>
 
 <style>
   .booking-dialog {
+    /* The deceleration curve of iOS sheets: fast start, long gentle stop. */
+    --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
     width: min(100% - 2rem, 34rem);
     max-height: min(100dvh - 2rem, 44rem);
     margin: auto;
@@ -151,6 +154,94 @@ const avatar = (image: (typeof practitioners)[number]['image']) =>
       margin: auto 0 0;
       border-end-start-radius: 0;
       border-end-end-radius: 0;
+    }
+  }
+
+  /*
+   * Open and close animation: on phones the sheet slides up from the bottom edge and back down, like a native
+   * app sheet; on wider screens the dialog fades and rises a little. `@starting-style` gives the state to animate
+   * in from, and `allow-discrete` on `display` and `overlay` keeps the dialog in the top layer while it animates
+   * out. Browsers without support open and close instantly. The reduced-motion reset in global.css turns it off.
+   * Each state's own `transition` applies when moving into it: closing is quicker than opening, as in iOS.
+   */
+  .booking-dialog {
+    --sheet-hidden: translateY(1rem) scale(0.98);
+    opacity: 0;
+    transform: var(--sheet-hidden);
+    transition:
+      opacity 0.2s ease-in,
+      transform 0.2s ease-in,
+      overlay 0.2s allow-discrete,
+      display 0.2s allow-discrete;
+
+    &::backdrop {
+      opacity: 0;
+      transition:
+        opacity 0.2s ease-in,
+        overlay 0.2s allow-discrete,
+        display 0.2s allow-discrete;
+    }
+
+    &[open] {
+      opacity: 1;
+      transform: none;
+      transition:
+        opacity 0.3s var(--ease-sheet),
+        transform 0.3s var(--ease-sheet),
+        overlay 0.3s allow-discrete,
+        display 0.3s allow-discrete;
+    }
+
+    &[open]::backdrop {
+      opacity: 1;
+      transition: opacity 0.3s ease-out;
+    }
+  }
+
+  @starting-style {
+    .booking-dialog[open] {
+      opacity: 0;
+      transform: var(--sheet-hidden);
+    }
+
+    .booking-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  @media (width < 40rem) {
+    /* The sheet itself stays opaque; only its position moves. */
+    .booking-dialog {
+      --sheet-hidden: translateY(100%);
+      opacity: 1;
+      transition:
+        transform 0.28s cubic-bezier(0.4, 0, 1, 1),
+        overlay 0.28s allow-discrete,
+        display 0.28s allow-discrete;
+
+      &::backdrop {
+        transition:
+          opacity 0.28s ease-in,
+          overlay 0.28s allow-discrete,
+          display 0.28s allow-discrete;
+      }
+
+      &[open] {
+        transition:
+          transform 0.45s var(--ease-sheet),
+          overlay 0.45s allow-discrete,
+          display 0.45s allow-discrete;
+      }
+
+      &[open]::backdrop {
+        transition: opacity 0.45s ease-out;
+      }
+    }
+
+    @starting-style {
+      .booking-dialog[open] {
+        opacity: 1;
+      }
     }
   }
 

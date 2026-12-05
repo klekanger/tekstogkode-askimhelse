@@ -53,6 +53,7 @@ Rules every change to the site follows. The reasons behind the bigger choices ar
   | Treatment pages | `Service` (or `MedicalTherapy`) with `offers`, plus `BreadcrumbList` |
   | Om oss | `Person` per practitioner |
   | Kurs | `Course` + `CourseInstance` |
+  | Plager | `MedicalWebPage` about a `MedicalCondition`, with `possibleTreatment`, plus `BreadcrumbList` |
   | FAQ blocks | `FAQPage` |
 
 - URLs have no trailing slash and keep their WordPress paths. A path that changes gets a permanent redirect in `vercel.json`, never a 404.

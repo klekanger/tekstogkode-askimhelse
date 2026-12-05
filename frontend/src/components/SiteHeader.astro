@@ -1,14 +1,17 @@
 ---
 import {stegaClean} from '@sanity/client/stega'
 import Logo from '../assets/logo.svg'
-import {formatPhone, isCurrent, MAIN_NAVIGATION, telHref} from '../lib/navigation'
+import {formatPhone, isCurrent, mainNavigation, telHref} from '../lib/navigation'
 
 interface Props {
   siteName: string
   phone: string | null | undefined
+  /** Puts «Plager» in the menu. */
+  showConditions?: boolean
 }
 
-const {siteName, phone} = Astro.props
+const {siteName, phone, showConditions = false} = Astro.props
+const navigation = mainNavigation(showConditions)
 const phoneText = stegaClean(phone ?? '')
 const pathname = Astro.url.pathname
 
@@ -25,7 +28,7 @@ const phoneIcon =
     <nav aria-label="Hovedmeny" class="hidden lg:block">
       <ul class="flex items-center gap-x-7">
         {
-          MAIN_NAVIGATION.map((item) => (
+          navigation.map((item) => (
             <li>
               <a
                 href={item.href}
@@ -73,7 +76,7 @@ const phoneIcon =
     <nav aria-label="Hovedmeny" class="container-page flex-1 py-6">
       <ul class="grid border-t border-border">
         {
-          MAIN_NAVIGATION.map((item) => (
+          navigation.map((item) => (
             <li class="border-b border-border">
               <a
                 href={item.href}

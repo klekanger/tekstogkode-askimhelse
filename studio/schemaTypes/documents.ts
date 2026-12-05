@@ -1,3 +1,4 @@
+import {ActivityIcon} from '@sanity/icons/Activity'
 import {CalendarIcon} from '@sanity/icons/Calendar'
 import {DocumentIcon} from '@sanity/icons/Document'
 import {HeartIcon} from '@sanity/icons/Heart'
@@ -7,6 +8,16 @@ import {imageField} from './objects.ts'
 
 /** Today's date in Norway as «YYYY-MM-DD», the same comparison the website uses to hide past course groups. */
 const todayInNorway = () => new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Oslo'}).format(new Date())
+
+/** The body areas that group conditions on /plager. The frontend has the same list in `src/lib/conditions.ts`. */
+export const CONDITION_AREAS = [
+  {title: 'Rygg og nakke', value: 'rygg-nakke'},
+  {title: 'Hode', value: 'hode'},
+  {title: 'Ledd og muskler', value: 'ledd-muskler'},
+  {title: 'Svangerskap og barsel', value: 'svangerskap-barsel'},
+  {title: 'Psykisk helse', value: 'psykisk-helse'},
+  {title: 'Langvarige smerter', value: 'langvarige-smerter'},
+]
 
 /** The professions a visitor can book. Used by the «Bestill time» chooser (ADR 0004). */
 export const PROFESSIONS = [
@@ -285,4 +296,135 @@ export const page = defineType({
     defineField({name: 'seo', title: 'Søkemotorer og deling', type: 'seo', group: 'seo'}),
   ],
   preview: {select: {title: 'title', subtitle: 'slug.current'}},
+})
+
+export const condition = defineType({
+  name: 'condition',
+  title: 'Plage',
+  type: 'document',
+  icon: ActivityIcon,
+  orderings,
+  groups,
+  fields: [
+    defineField({
+      name: 'name',
+      title: 'Navn',
+      description: 'Slik folk selv sier det, f.eks. «Ryggsmerter» eller «Stiv nakke».',
+      type: 'string',
+      group: 'content',
+      validation: (r) => r.required(),
+    }),
+    {...slug('name'), group: 'content'},
+    defineField({
+      name: 'area',
+      title: 'Område',
+      description: 'Plagene kan filtreres på område på oversiktssiden.',
+      type: 'string',
+      group: 'content',
+      options: {list: CONDITION_AREAS, layout: 'radio'},
+      validation: (r) => r.required(),
+    }),
+    defineField({
+      name: 'summary',
+      title: 'Kort beskrivelse',
+      description: 'Én eller to setninger. Vises på kortet i oversikten, øverst på siden og i Google. Maks 220 tegn.',
+      type: 'text',
+      rows: 3,
+      group: 'content',
+      validation: (r) => r.required().max(220),
+    }),
+    imageField('image', 'Bilde', {group: 'content'}),
+    defineField({
+      name: 'body',
+      title: 'Om plagen',
+      description: 'Hva plagen er, og typiske tegn. Vises under overskriften «Om …».',
+      type: 'blockContent',
+      group: 'content',
+    }),
+    defineField({
+      name: 'selfCare',
+      title: 'Dette kan du gjøre selv',
+      description: 'Korte råd, ett per linje. Valgfritt.',
+      type: 'array',
+      group: 'content',
+      of: [defineArrayMember({type: 'string'})],
+    }),
+    defineField({
+      name: 'warningSigns',
+      title: 'Kontakt lege eller legevakt hvis du har',
+      description: 'Faresignaler, ett per linje. Vises i en egen boks med numrene til legevakt (116 117) og akutt (113). Valgfritt.',
+      type: 'array',
+      group: 'content',
+      of: [defineArrayMember({type: 'string'})],
+    }),
+    defineField({
+      name: 'helpHeading',
+      title: 'Overskrift i bestillingsboksen',
+      description: 'F.eks. «Få hjelp med ryggen». Står den tom, brukes «Få hjelp».',
+      type: 'string',
+      group: 'content',
+    }),
+    defineField({
+      name: 'treatmentsIntro',
+      title: 'Behandling – introtekst',
+      description: 'Vises over behandlingene, f.eks. «Både osteopater og naprapater behandler ryggsmerter.»',
+      type: 'text',
+      rows: 3,
+      group: 'content',
+    }),
+    defineField({
+      name: 'treatments',
+      title: 'Behandling som kan hjelpe',
+      description: 'Den første bestemmer hva «Bestill time» på siden viser.',
+      type: 'array',
+      group: 'content',
+      of: [
+        defineArrayMember({
+          name: 'conditionTreatment',
+          title: 'Behandling',
+          type: 'object',
+          fields: [
+            defineField({
+              name: 'item',
+              title: 'Behandling eller kurs',
+              type: 'reference',
+              to: [{type: 'treatment'}, {type: 'course'}],
+              validation: (r) => r.required(),
+            }),
+            defineField({
+              name: 'text',
+              title: 'Hvordan den hjelper mot denne plagen',
+              description: 'Står den tom, brukes behandlingens korte beskrivelse.',
+              type: 'text',
+              rows: 3,
+            }),
+          ],
+          preview: {
+            select: {title: 'item.name', course: 'item.title', subtitle: 'text'},
+            prepare: ({title, course, subtitle}) => ({title: title ?? course, subtitle}),
+          },
+        }),
+      ],
+      validation: (r) => r.min(1).warning('Legg inn minst én behandling, så siden kan vise hvem som kan hjelpe.'),
+    }),
+    defineField({
+      name: 'related',
+      title: 'Relaterte plager',
+      type: 'array',
+      group: 'content',
+      of: [defineArrayMember({type: 'reference', to: [{type: 'condition'}]})],
+      validation: (r) => r.unique().max(4),
+    }),
+    {...visible, group: 'content'},
+    {...sortOrder, group: 'content'},
+    defineField({name: 'seo', title: 'Søkemotorer og deling', type: 'seo', group: 'seo'}),
+  ],
+  preview: {
+    select: {title: 'name', area: 'area', media: 'image', visible: 'visible'},
+    prepare: ({title, area, media, visible}) => ({
+      title: visible === false ? `${title} (skjult)` : title,
+      subtitle: CONDITION_AREAS.find((a) => a.value === area)?.title,
+      media,
+    }),
+  },
 })

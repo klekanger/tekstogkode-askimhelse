@@ -32,6 +32,13 @@ export const GET: APIRoute = async ({site, url}) => {
   const entries = [
     ...FIXED.map((route) => ({path: route.path, lastmod: updated[route.source]})),
     ...data.treatments.map((t) => ({path: `/behandlinger/${t.slug}`, lastmod: t._updatedAt})),
+    // Plager are listed only once the clinic has switched them on (src/lib/conditions.ts).
+    ...(data.conditionsPage?.showInMenu
+      ? [
+          {path: '/plager', lastmod: latest([data.conditionsPage._updatedAt, ...data.conditions.map((c) => c._updatedAt)])},
+          ...data.conditions.map((c) => ({path: `/plager/${c.slug}`, lastmod: c._updatedAt})),
+        ]
+      : []),
     ...data.pages.filter((p) => p.slug !== 'personvern' && !REDIRECTED.has(p.slug)).map((p) => ({path: `/${p.slug}`, lastmod: p._updatedAt})),
   ]
 

@@ -289,6 +289,57 @@ export const treatmentsPage = defineType({
   preview: {prepare: () => ({title: 'Behandlinger – introtekst'})},
 })
 
+export const conditionsPage = defineType({
+  name: 'conditionsPage',
+  title: 'Plager – side',
+  type: 'document',
+  groups,
+  fields: [
+    defineField({
+      name: 'showInMenu',
+      title: 'Vis Plager på nettsiden',
+      description:
+        'Slå på når plagene er klare. Da vises «Plager» i hovedmenyen, og sidene blir synlige for besøkende og Google. Før det kan de bare ses i forhåndsvisningen.',
+      type: 'boolean',
+      group: 'content',
+      initialValue: false,
+    }),
+    defineField({
+      name: 'heading',
+      title: 'Sidetittel',
+      description: 'F.eks. «Hva plager deg?».',
+      type: 'string',
+      group: 'content',
+      validation: (r) => r.required(),
+    }),
+    defineField({name: 'intro', title: 'Introtekst', type: 'text', rows: 3, group: 'content'}),
+    defineField({
+      name: 'helpText',
+      title: 'Tekst i bestillingsboksen',
+      description: 'Vises på hver plage ved «Bestill time», f.eks. «Du trenger ikke henvisning.»',
+      type: 'text',
+      rows: 2,
+      group: 'content',
+    }),
+    defineField({
+      name: 'unsure',
+      title: 'Finner du ikke plagen din?',
+      description: 'Boksen nederst på oversikten.',
+      type: 'object',
+      group: 'content',
+      fields: [
+        defineField({name: 'heading', title: 'Overskrift', type: 'string'}),
+        defineField({name: 'text', title: 'Tekst', type: 'text', rows: 3}),
+      ],
+    }),
+    seoField,
+  ],
+  preview: {
+    select: {show: 'showInMenu'},
+    prepare: ({show}) => ({title: 'Plager – side', subtitle: show ? 'Vises på nettsiden' : 'Skjult for besøkende'}),
+  },
+})
+
 export const priceList = defineType({
   name: 'priceList',
   title: 'Priser',

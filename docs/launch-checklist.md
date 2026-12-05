@@ -60,6 +60,12 @@ Do **not** run the WordPress import again once the clinic has started editing. `
 - [ ] Clear «Lenke til ekstern påmelding» on courses that should use the form. A link there replaces the form.
 - [ ] Groups whose start date has passed are hidden automatically. Add the next groups.
 
+### Plager
+
+- [ ] Write the conditions («Plager» in Studio). Each needs an area, a short description and at least one treatment. Advice and warning signs should be checked by a practitioner.
+- [ ] Fill in «Plager – side og visning» (heading, intro, text in the booking box).
+- [ ] When the content is ready, switch on «Vis Plager på nettsiden». Until then, /plager answers 404 to visitors and is left out of the menu and the sitemap, but editors can see it in the preview. Can be done after launch.
+
 ### Sider
 
 - [ ] **(blocker)** Personvern: read the default text on `/personvern`, or write the clinic's own page with the slug `personvern` (it replaces the default).

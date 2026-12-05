@@ -1,0 +1,253 @@
+---
+import {stegaClean} from '@sanity/client/stega'
+import Breadcrumbs from '../../components/Breadcrumbs.astro'
+import HiddenSectionNotice from '../../components/HiddenSectionNotice.astro'
+import JsonLd from '../../components/JsonLd.astro'
+import PortableText from '../../components/PortableText.astro'
+import SanityImage from '../../components/SanityImage.astro'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import {treatmentBooking} from '../../lib/booking'
+import {areaLabel, conditionsVisible} from '../../lib/conditions'
+import {excerpt, inSentence} from '../../lib/format'
+import {formatPhone, telHref} from '../../lib/navigation'
+import {condition as conditionData} from '../../lib/structured-data'
+import {getDraftModeProps} from '../../sanity/lib/draft-mode'
+import {urlFor} from '../../sanity/lib/image'
+import {loadQuery} from '../../sanity/lib/load-query'
+import {CONDITION_QUERY} from '../../sanity/lib/queries'
+import type {CONDITION_QUERY_RESULT} from '../../sanity/sanity.types'
+
+const {data} = await loadQuery<CONDITION_QUERY_RESULT>({
+  query: CONDITION_QUERY,
+  params: {slug: Astro.params.slug ?? ''},
+  ...getDraftModeProps(Astro),
+})
+const {page, condition} = data
+
+if (!condition || !conditionsVisible(page?.showInMenu, Astro.locals.preview)) {
+  return Astro.rewrite('/404')
+}
+
+const phone = stegaClean(data.phone ?? '')
+const area = areaLabel(stegaClean(condition.area))
+const treatments = (condition.treatments ?? []).flatMap((t) => (t.item ? [{...t, item: t.item}] : []))
+
+// «Bestill time» follows the first treatment: the chooser on its profession, or the course page for a course.
+const first = treatments[0]?.item
+const booking =
+  first?._type === 'course'
+    ? {href: first.slug ? `/kurs#${first.slug}` : '/kurs', label: 'Se kurs og påmelding'}
+    : first
+      ? treatmentBooking(
+          stegaClean(first.profession),
+          (first.practitioners ?? []).map((p) => ({professions: p.professions?.map(stegaClean) ?? null})),
+        )
+      : undefined
+const bookingGroup = booking && 'group' in booking ? booking.group : undefined
+
+const treatmentHref = (item: (typeof treatments)[number]['item']) =>
+  item._type === 'course' ? (item.slug ? `/kurs#${item.slug}` : '/kurs') : `/behandlinger/${item.slug}`
+const practitionerCount = (item: (typeof treatments)[number]['item']) => item.practitioners?.length ?? 0
+
+const site = Astro.site ?? new URL(Astro.url.origin)
+const structuredData = conditionData(
+  {
+    name: condition.name,
+    description: condition.summary,
+    url: new URL(`/plager/${condition.slug}`, site),
+    image: condition.image?.asset ? urlFor(condition.image).width(1200).height(900).fit('crop').format('jpg').url() : undefined,
+    treatments: treatments.map((t) => t.item.name ?? '').filter(Boolean),
+  },
+  site,
+)
+---
+
+<BaseLayout title={condition.name} description={condition.summary} image={condition.image} seo={condition.seo}>
+  <JsonLd data={structuredData} />
+  <HiddenSectionNotice hidden={!page?.showInMenu} />
+
+  <!-- Intro -->
+  <section class="bg-surface">
+    <div class="container-page pt-8 pb-12 lg:pt-10 lg:pb-16">
+      <Breadcrumbs items={[{label: 'Forside', href: '/'}, {label: 'Plager', href: '/plager'}, {label: condition.name}]} />
+      <div class:list={['grid items-center gap-10 lg:gap-12', condition.image?.asset && 'lg:grid-cols-[minmax(0,1fr)_28rem]']}>
+        <div>
+          {area && <p class="eyebrow mb-3">{area}</p>}
+          <h1 class="mb-5 text-display">{condition.name}</h1>
+          {condition.summary && <p class="max-w-2xl text-lead text-ink-soft">{condition.summary}</p>}
+          <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            {
+              booking && 'href' in booking ? (
+                <a href={booking.href} class="btn btn-primary btn-lg">{booking.label}</a>
+              ) : (
+                <button type="button" class="btn btn-primary btn-lg" data-dialog-open="booking-dialog" data-booking-group={bookingGroup} aria-haspopup="dialog">
+                  Bestill time
+                </button>
+              )
+            }
+            {treatments.length > 0 && <a href="#behandling" class="arrow-link">Se behandling <span aria-hidden="true">→</span></a>}
+          </div>
+        </div>
+        {
+          condition.image?.asset && (
+            <SanityImage
+              image={condition.image}
+              widths={[448, 720, 896]}
+              sizes="(min-width: 64rem) 28rem, calc(100vw - 2rem)"
+              aspect={4 / 3}
+              priority
+              class="aspect-4/3 w-full rounded-card bg-white object-cover"
+            />
+          )
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Text, with booking beside it on desktop -->
+  <div class="container-page grid items-start gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14 lg:py-16">
+    <article class="grid gap-10 lg:col-start-1 lg:row-start-1">
+      {
+        condition.body && condition.body.length > 0 && (
+          <div>
+            <h2 class="mb-4">Om {inSentence(condition.name)}</h2>
+            <PortableText value={condition.body} />
+          </div>
+        )
+      }
+
+      {
+        condition.selfCare && condition.selfCare.length > 0 && (
+          <div>
+            <h2 class="mb-4">Dette kan du gjøre selv</h2>
+            <ul class="grid max-w-(--container-prose) gap-3 text-ink-soft">
+              {condition.selfCare.map((tip) => (
+                <li class="flex gap-3">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="mt-1 shrink-0 text-sage">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                  <span>{tip}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+
+      {
+        condition.warningSigns && condition.warningSigns.length > 0 && (
+          <div role="note" aria-labelledby="warning-heading" class="max-w-(--container-prose) rounded-card border-l-4 border-moss bg-surface p-6 sm:p-7">
+            <h2 id="warning-heading" class="mb-3 text-h3">Kontakt lege eller legevakt hvis du har</h2>
+            <ul class="mb-4 list-disc pl-5 text-ink-soft">
+              {condition.warningSigns.map((sign) => (
+                <li class="mt-1">{sign}</li>
+              ))}
+            </ul>
+            <p class="font-semibold text-moss">
+              Legevakt: <a href="tel:116117">116 117</a> · Akutt: <a href="tel:113">113</a>
+            </p>
+          </div>
+        )
+      }
+    </article>
+
+    <aside aria-labelledby="help-heading" class="lg:sticky lg:top-28 lg:col-start-2 lg:row-start-1">
+      <div class="card flex flex-col gap-4 p-7 shadow-[0_10px_30px_rgb(55_62_40/0.06)]">
+        <h2 id="help-heading" class="text-h3 font-bold">{condition.helpHeading ?? 'Få hjelp'}</h2>
+        <p class="text-ink-soft">
+          {page?.helpText ?? 'Du trenger ikke henvisning. Vi tar deg imot for en grundig samtale og undersøkelse.'}
+        </p>
+        {
+          booking && 'href' in booking ? (
+            <a href={booking.href} class="btn btn-primary btn-lg w-full">{booking.label}</a>
+          ) : (
+            <button type="button" class="btn btn-primary btn-lg w-full" data-dialog-open="booking-dialog" data-booking-group={bookingGroup} aria-haspopup="dialog">
+              {booking?.label ?? 'Bestill time'}
+            </button>
+          )
+        }
+        {
+          phone && (
+            <a href={telHref(phone)} class="text-center font-semibold">
+              Eller ring {formatPhone(phone)}
+            </a>
+          )
+        }
+      </div>
+    </aside>
+  </div>
+
+  <!-- Treatments -->
+  {
+    treatments.length > 0 && (
+      <section id="behandling" class="scroll-mt-28 bg-surface" aria-labelledby="treatments-heading">
+        <div class="container-page py-12 lg:py-16">
+          <span class="mb-5 block h-1 w-12 rounded-full bg-sage" aria-hidden="true" />
+          <h2 id="treatments-heading" class="mb-3">Behandling som kan hjelpe</h2>
+          {condition.treatmentsIntro && <p class="mb-8 max-w-2xl text-lead text-ink-soft">{condition.treatmentsIntro}</p>}
+          <ul class:list={['grid gap-5 sm:grid-cols-2', !condition.treatmentsIntro && 'mt-6']}>
+            {treatments.map(({_key, text, item}) => {
+              const count = practitionerCount(item)
+              return (
+                <li class="condition-treatment card relative flex flex-col gap-3 p-7" data-key={_key}>
+                  {item._type === 'course' ? (
+                    <span class="text-sm font-semibold text-muted">Kurs</span>
+                  ) : (
+                    count > 0 && <span class="text-sm font-semibold text-muted">{count === 1 ? '1 behandler' : `${count} behandlere`}</span>
+                  )}
+                  <h3 class="text-[1.625rem] font-bold">
+                    <a href={treatmentHref(item)} class="no-underline after:absolute after:inset-0">
+                      {item.name}
+                    </a>
+                  </h3>
+                  <p class="grow text-ink-soft">{text ?? item.summary ?? excerpt(item.excerpt)}</p>
+                  <span class="font-semibold text-moss" aria-hidden="true">
+                    {item._type === 'course' ? 'Se kurset' : `Les om ${inSentence(item.name ?? '')}`} →
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Related -->
+  <nav class="container-page py-12 lg:py-16" aria-labelledby="related-heading">
+    <h2 id="related-heading" class="mb-6">{condition.related?.length ? 'Relaterte plager' : 'Andre plager'}</h2>
+    <ul class="flex flex-wrap gap-3">
+      {
+        condition.related?.map((r) => (
+          <li>
+            <a href={`/plager/${r.slug}`} class="btn btn-lg btn-secondary">
+              {r.name}
+            </a>
+          </li>
+        ))
+      }
+      <li>
+        <a href="/plager" class="btn btn-lg btn-light border-moss">Alle plager <span aria-hidden="true">→</span></a>
+      </li>
+    </ul>
+  </nav>
+</BaseLayout>
+
+<style>
+  .condition-treatment {
+    transition: border-color 150ms;
+
+    &:hover {
+      border-color: var(--color-moss);
+    }
+
+    &:has(a:focus-visible) {
+      outline: 3px solid var(--color-moss);
+      outline-offset: 3px;
+
+      & a {
+        outline: none;
+      }
+    }
+  }
+</style>

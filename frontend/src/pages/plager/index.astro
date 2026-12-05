@@ -1,0 +1,167 @@
+---
+import HiddenSectionNotice from '../../components/HiddenSectionNotice.astro'
+import PageHeader from '../../components/PageHeader.astro'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import {AREAS, areaLabel, conditionCount, conditionsVisible} from '../../lib/conditions'
+import {formatPhone, telHref} from '../../lib/navigation'
+import {getDraftModeProps} from '../../sanity/lib/draft-mode'
+import {loadQuery} from '../../sanity/lib/load-query'
+import {CONDITIONS_QUERY} from '../../sanity/lib/queries'
+import type {CONDITIONS_QUERY_RESULT} from '../../sanity/sanity.types'
+import {stegaClean} from '@sanity/client/stega'
+
+const {data} = await loadQuery<CONDITIONS_QUERY_RESULT>({query: CONDITIONS_QUERY, ...getDraftModeProps(Astro)})
+const {page, conditions} = data
+
+if (!conditionsVisible(page?.showInMenu, Astro.locals.preview)) {
+  return Astro.rewrite('/404')
+}
+
+const heading = page?.heading ?? 'Hva plager deg?'
+const intro =
+  page?.intro ?? 'Finn plagen din og se hvilken behandling som kan hjelpe. Er du usikker, ring oss, så hjelper vi deg å finne rett behandler.'
+const phone = stegaClean(data.phone ?? '')
+// Only areas that have a condition get a filter button.
+const areas = AREAS.filter((area) => conditions.some((c) => stegaClean(c.area) === area.id))
+---
+
+<BaseLayout title={heading} description={intro} seo={page?.seo}>
+  <HiddenSectionNotice hidden={!page?.showInMenu} />
+  <PageHeader heading={heading} lead={intro} crumb="Plager" />
+
+  <section class="container-page py-12 lg:py-16" aria-label="Plager">
+    {
+      areas.length > 1 && (
+        <div class="mb-4 flex flex-wrap gap-2.5" role="group" aria-label="Filtrer etter område" hidden data-condition-filter>
+          <button type="button" class="chip-toggle" aria-pressed="true" data-area="">
+            Alle
+          </button>
+          {areas.map((area) => (
+            <button type="button" class="chip-toggle" aria-pressed="false" data-area={area.id}>
+              {area.label}
+            </button>
+          ))}
+        </div>
+      )
+    }
+    <p class="mb-6 text-[0.9375rem] text-muted" aria-live="polite" data-condition-count>{conditionCount(conditions.length)}</p>
+
+    {
+      conditions.length === 0 ? (
+        <p class="text-lead text-ink-soft">Det er ingen plager her ennå.</p>
+      ) : (
+        <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {conditions.map((c) => (
+            <li class="condition-card card relative flex flex-col gap-3 p-7" data-area={stegaClean(c.area)}>
+              {areaLabel(stegaClean(c.area)) && <span class="eyebrow text-sm">{areaLabel(stegaClean(c.area))}</span>}
+              <h2 class="text-[1.625rem] font-bold">
+                <a href={`/plager/${c.slug}`} class="no-underline after:absolute after:inset-0">
+                  {c.name}
+                </a>
+              </h2>
+              <p class="grow text-ink-soft">{c.summary}</p>
+              {c.treatments && c.treatments.length > 0 && (
+                <p class="flex flex-wrap items-center gap-2 text-[0.9375rem]">
+                  <span class="font-semibold text-moss">Behandling:</span>
+                  {c.treatments.map((t) => (
+                    <span class="rounded-full bg-surface px-3 py-1 text-sm font-semibold text-moss">{t.name}</span>
+                  ))}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </section>
+
+  <section class="container-page pb-12 lg:pb-24" aria-labelledby="unsure-heading">
+    <div class="flex flex-col gap-6 rounded-card-lg bg-moss p-8 text-white sm:p-10 lg:flex-row lg:items-center lg:justify-between on-dark">
+      <div class="max-w-2xl">
+        <h2 id="unsure-heading" class="mb-3 text-white">{page?.unsure?.heading ?? 'Finner du ikke plagen din?'}</h2>
+        <p class="text-on-dark-muted">
+          {
+            page?.unsure?.text ??
+              'Ring eller send oss en e-post. Vi hjelper deg å finne behandleren som passer best. Du trenger ikke henvisning.'
+          }
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        {
+          phone && (
+            <a href={telHref(phone)} class="btn btn-light btn-lg">
+              Ring {formatPhone(phone)}
+            </a>
+          )
+        }
+        <button type="button" class="btn btn-primary btn-lg" data-dialog-open="booking-dialog" aria-haspopup="dialog">Bestill time</button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  /* Filters the cards by area. Without JavaScript the buttons stay hidden and every condition shows. */
+  const filter = document.querySelector<HTMLElement>('[data-condition-filter]')
+  const count = document.querySelector<HTMLElement>('[data-condition-count]')
+  if (filter && count) {
+    const cards = [...document.querySelectorAll<HTMLElement>('li[data-area]')]
+    const buttons = [...filter.querySelectorAll<HTMLButtonElement>('button[data-area]')]
+    filter.hidden = false
+    filter.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('button[data-area]')
+      if (!button) return
+      const area = button.dataset.area
+      for (const b of buttons) b.setAttribute('aria-pressed', String(b === button))
+      let shown = 0
+      for (const card of cards) {
+        card.hidden = Boolean(area) && card.dataset.area !== area
+        if (!card.hidden) shown++
+      }
+      count.textContent = shown === 1 ? '1 plage' : `${shown} plager`
+    })
+  }
+</script>
+
+<style>
+  .chip-toggle {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding: 0.5rem 1.125rem;
+    border: 1.5px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background: #fff;
+    color: var(--color-moss);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--color-moss);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--color-sage);
+      background: var(--color-sage);
+      color: #fff;
+    }
+  }
+
+  .condition-card {
+    transition: border-color 150ms;
+
+    &:hover {
+      border-color: var(--color-moss);
+    }
+
+    &:has(a:focus-visible) {
+      outline: 3px solid var(--color-moss);
+      outline-offset: 3px;
+
+      & a {
+        outline: none;
+      }
+    }
+  }
+</style>
