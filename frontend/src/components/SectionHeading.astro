@@ -1,5 +1,5 @@
 ---
-/** Section heading with the short red rule from the design, and an optional link on the right. */
+/** Section heading with the short accent rule from the design, and an optional link on the right. */
 interface Props {
   id: string
   heading: string
@@ -11,7 +11,7 @@ const {id, heading, link} = Astro.props
 
 <div class="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:mb-10">
   <div class="max-w-2xl">
-    <span class="mb-5 block h-1 w-12 rounded-full bg-red" aria-hidden="true"></span>
+    <span class="mb-5 block h-1 w-12 rounded-full bg-sage" aria-hidden="true"></span>
     <h2 id={id}>{heading}</h2>
     {Astro.slots.has('default') && <div class="mt-3 text-ink-soft"><slot /></div>}
   </div>

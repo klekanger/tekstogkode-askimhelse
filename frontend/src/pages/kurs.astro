@@ -79,7 +79,7 @@ const structuredData = courses.map((c) =>
                 {course.title}
               </h2>
               {(course.duration || course.price != null) && (
-                <p class="mb-6 text-lg font-semibold text-navy">
+                <p class="mb-6 text-lg font-semibold text-moss">
                   {[course.duration, course.price != null && `${course.price.toLocaleString('nb-NO')} kr`].filter(Boolean).join(' · ')}
                 </p>
               )}
@@ -94,16 +94,16 @@ const structuredData = courses.map((c) =>
                     {course.sessions.map((s) => (
                       <li class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-5 py-4">
                         <div>
-                          <p class="font-semibold text-navy">
+                          <p class="font-semibold text-moss">
                             {[s.schedule, s.instructor?.name && `med ${firstName(s.instructor.name)}`].filter(Boolean).join(' · ')}
                           </p>
                           <p class="text-[0.9375rem] text-muted">{s.startDate ? `Oppstart ${formatLongDate(s.startDate)}` : s.startNote}</p>
                         </div>
                         {s.fullyBooked ? (
-                          <span class="rounded-full bg-surface px-3 py-1 text-sm font-semibold text-navy">Fullbooket</span>
+                          <span class="rounded-full bg-surface px-3 py-1 text-sm font-semibold text-moss">Fullbooket</span>
                         ) : (
                           signupUrl && (
-                            <a href={signupUrl} target="_blank" rel="noopener" class="btn bg-navy text-white hover:bg-navy-dark">
+                            <a href={signupUrl} target="_blank" rel="noopener" class="btn bg-moss text-white hover:bg-moss-dark">
                               Meld deg på
                               <span class="sr-only">
                                 {' '}

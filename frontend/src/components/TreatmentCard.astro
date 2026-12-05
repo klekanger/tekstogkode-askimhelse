@@ -42,7 +42,7 @@ const count = t.practitionerCount ?? 0
       <a href={`/behandlinger/${t.slug}`} class="no-underline after:absolute after:inset-0">{t.name}</a>
     </Heading>
     <p class="grow text-ink-soft">{t.summary ?? excerpt(t.excerpt)}</p>
-    <span class="font-semibold text-navy" aria-hidden="true">Les mer →</span>
+    <span class="font-semibold text-moss" aria-hidden="true">Les mer →</span>
   </div>
 </li>
 
@@ -51,11 +51,11 @@ const count = t.practitionerCount ?? 0
     transition: border-color 150ms;
 
     &:hover {
-      border-color: var(--color-navy);
+      border-color: var(--color-moss);
     }
 
     &:has(a:focus-visible) {
-      outline: 3px solid var(--color-navy);
+      outline: 3px solid var(--color-moss);
       outline-offset: 3px;
 
       & a {

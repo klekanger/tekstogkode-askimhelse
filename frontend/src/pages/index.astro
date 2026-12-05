@@ -39,14 +39,14 @@ const checkIcon = 'M20 6 9 17l-5-5'
           <button type="button" class="btn btn-primary btn-lg" data-dialog-open="booking-dialog" aria-haspopup="dialog">
             Bestill time
           </button>
-          <a href="#behandlinger" class="btn btn-secondary btn-lg bg-white">Se behandlinger</a>
+          <a href="#behandlinger" class="btn btn-secondary btn-lg">Se behandlinger</a>
         </div>
         {
           hero?.points && hero.points.length > 0 && (
             <ul class="flex flex-wrap gap-x-7 gap-y-2.5 text-[0.9375rem]">
               {hero.points.map((point) => (
                 <li class="flex items-center gap-2">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0 text-navy"><path d={checkIcon} /></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0 text-moss"><path d={checkIcon} /></svg>
                   {point}
                 </li>
               ))}
@@ -83,7 +83,7 @@ const checkIcon = 'M20 6 9 17l-5-5'
   {
     highlight?.heading && (
       <section class="container-page" aria-labelledby="highlight-heading">
-        <div class="on-dark grid overflow-hidden rounded-[2rem] bg-navy text-white lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div class="on-dark grid overflow-hidden rounded-[2rem] bg-moss text-white lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <SanityImage
             image={highlight.image}
             widths={[480, 760, 1000]}
@@ -144,7 +144,7 @@ const checkIcon = 'M20 6 9 17l-5-5'
       <section class="bg-surface" aria-labelledby="courses-heading">
         <div class="container-page grid gap-10 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12 lg:py-22">
           <div>
-            <span class="mb-5 block h-1 w-12 rounded-full bg-red" aria-hidden="true" />
+            <span class="mb-5 block h-1 w-12 rounded-full bg-sage" aria-hidden="true" />
             <h2 id="courses-heading" class="mb-4">Kurs og gruppetrening</h2>
             {page?.coursesIntro && <p class="mb-4 text-ink-soft">{page.coursesIntro}</p>}
             <a href="/kurs" class="arrow-link">
@@ -161,7 +161,7 @@ const checkIcon = 'M20 6 9 17l-5-5'
                       {course.title}
                     </h3>
                     {(course.duration || course.price != null) && (
-                      <p class="font-semibold text-navy">
+                      <p class="font-semibold text-moss">
                         {[course.duration, course.price != null && `${course.price.toLocaleString('nb-NO')} kr`].filter(Boolean).join(' · ')}
                       </p>
                     )}
@@ -172,7 +172,7 @@ const checkIcon = 'M20 6 9 17l-5-5'
                       {course.sessions.map((s) => (
                         <li class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border px-5 py-4">
                           <div>
-                            <p class="font-semibold text-navy">
+                            <p class="font-semibold text-moss">
                               {[s.schedule, s.instructor && `med ${firstName(s.instructor)}`].filter(Boolean).join(' · ')}
                             </p>
                             <p class="text-[0.9375rem] text-muted">
@@ -180,10 +180,10 @@ const checkIcon = 'M20 6 9 17l-5-5'
                             </p>
                           </div>
                           {s.fullyBooked ? (
-                            <span class="rounded-full bg-surface px-3 py-1 text-sm font-semibold text-navy">Fullbooket</span>
+                            <span class="rounded-full bg-surface px-3 py-1 text-sm font-semibold text-moss">Fullbooket</span>
                           ) : (
                             signupUrl && (
-                              <a href={signupUrl} target="_blank" rel="noopener" class="btn bg-navy text-white hover:bg-navy-dark">
+                              <a href={signupUrl} target="_blank" rel="noopener" class="btn bg-moss text-white hover:bg-moss-dark">
                                 Meld deg på<span class="sr-only"> {course.title} (åpnes i ny fane)</span>
                               </a>
                             )
@@ -212,7 +212,7 @@ const checkIcon = 'M20 6 9 17l-5-5'
   <!-- Contact -->
   <section id="kontakt" class="container-page grid gap-12 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:py-24" aria-labelledby="contact-heading">
     <div>
-      <span class="mb-5 block h-1 w-12 rounded-full bg-red" aria-hidden="true"></span>
+      <span class="mb-5 block h-1 w-12 rounded-full bg-sage" aria-hidden="true"></span>
       <h2 id="contact-heading" class="mb-4">Velkommen til oss</h2>
       {page?.closingText && <p class="mb-7 text-lead text-ink-soft">{page.closingText}</p>}
       <ContactDetails settings={contact} />

@@ -41,12 +41,12 @@ const pin =
         />
       ) : (
         <span class="map-fallback flex h-full min-h-72 flex-col items-center justify-center gap-3 p-8 text-center">
-          <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="text-red">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="text-sage">
             <path fill-rule="evenodd" d={pin} />
           </svg>
-          {place && <span class="font-heading text-xl font-semibold text-navy">{place}</span>}
+          {place && <span class="font-heading text-xl font-semibold text-moss">{place}</span>}
           {url && (
-            <span class="font-semibold text-navy underline-offset-4 group-hover:underline">
+            <span class="font-semibold text-moss underline-offset-4 group-hover:underline">
               Åpne i Google Maps<span class="sr-only"> (åpnes i ny fane)</span>
               <span aria-hidden="true"> →</span>
             </span>
@@ -63,8 +63,8 @@ const pin =
   .map-fallback {
     background-color: var(--color-surface);
     background-image:
-      linear-gradient(to right, rgb(21 34 72 / 0.06) 2px, transparent 2px),
-      linear-gradient(to bottom, rgb(21 34 72 / 0.06) 2px, transparent 2px);
+      linear-gradient(to right, rgb(55 62 40 / 0.06) 2px, transparent 2px),
+      linear-gradient(to bottom, rgb(55 62 40 / 0.06) 2px, transparent 2px);
     background-size: 56px 56px;
     background-position: center;
   }
