@@ -135,6 +135,8 @@ const avatar = (image: (typeof practitioners)[number]['image']) =>
    * or with a quick flick, and it closes; otherwise it springs back. Both use the CSS transitions above, starting
    * from where the finger left the sheet.
    */
+  import {closeDialog} from '../lib/dialog'
+
   const sheet = document.getElementById('booking-dialog')
   const phone = window.matchMedia('(width < 40rem)')
 
@@ -147,7 +149,7 @@ const avatar = (image: (typeof practitioners)[number]['image']) =>
     const release = (close: boolean) => {
       sheet.style.removeProperty('transition')
       sheet.style.removeProperty('transform')
-      if (close) sheet.close()
+      if (close) void closeDialog(sheet)
       state = 'idle'
     }
 
@@ -229,8 +231,10 @@ const avatar = (image: (typeof practitioners)[number]['image']) =>
   /*
    * Open and close animation: on phones the sheet slides up from the bottom edge and back down, like a native
    * app sheet; on wider screens the dialog fades and rises a little. `@starting-style` gives the state to animate
-   * in from, and `allow-discrete` on `display` and `overlay` keeps the dialog in the top layer while it animates
-   * out. Browsers without support open and close instantly. The reduced-motion reset in global.css turns it off.
+   * in from; its selectors must be as specific as the open state's, or the open state wins and the dialog just
+   * appears. Closing plays out before the dialog is closed (closeDialog in src/lib/dialog.ts); `allow-discrete` on
+   * `display` and `overlay` is for anything that calls `close()` directly. Browsers without `@starting-style` open
+   * instantly. The reduced-motion reset in global.css turns it off.
    * Each state's own `transition` applies when moving into it: closing is quicker than opening, as in iOS.
    */
   .booking-dialog {
@@ -251,7 +255,8 @@ const avatar = (image: (typeof practitioners)[number]['image']) =>
         display 0.2s allow-discrete;
     }
 
-    &[open] {
+    /* Open, and not on its way out (data-closing, set by closeDialog in src/lib/dialog.ts). */
+    &[open]:not([data-closing]) {
       opacity: 1;
       transform: none;
       transition:
@@ -261,19 +266,19 @@ const avatar = (image: (typeof practitioners)[number]['image']) =>
         display 0.3s allow-discrete;
     }
 
-    &[open]::backdrop {
+    &[open]:not([data-closing])::backdrop {
       opacity: 1;
       transition: opacity 0.3s ease-out;
     }
   }
 
   @starting-style {
-    .booking-dialog[open] {
+    .booking-dialog[open]:not([data-closing]) {
       opacity: 0;
       transform: var(--sheet-hidden);
     }
 
-    .booking-dialog[open]::backdrop {
+    .booking-dialog[open]:not([data-closing])::backdrop {
       opacity: 0;
     }
   }
@@ -295,20 +300,20 @@ const avatar = (image: (typeof practitioners)[number]['image']) =>
           display 0.28s allow-discrete;
       }
 
-      &[open] {
+      &[open]:not([data-closing]) {
         transition:
           transform 0.45s var(--ease-sheet),
           overlay 0.45s allow-discrete,
           display 0.45s allow-discrete;
       }
 
-      &[open]::backdrop {
+      &[open]:not([data-closing])::backdrop {
         transition: opacity 0.45s ease-out;
       }
     }
 
     @starting-style {
-      .booking-dialog[open] {
+      .booking-dialog[open]:not([data-closing]) {
         opacity: 1;
       }
     }

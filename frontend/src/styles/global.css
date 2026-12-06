@@ -60,6 +60,11 @@
     @media (prefers-reduced-motion: no-preference) {
       scroll-behavior: smooth;
     }
+
+    /* The page stays put behind an open modal dialog (menu, «Bestill time»). */
+    &:has(dialog:modal) {
+      overflow: hidden;
+    }
   }
 
   body {

@@ -5,11 +5,16 @@
  * - `data-booking-group="<id>"` on an opener of «Bestill time» selects that group first.
  * - `data-dialog-close` closes the dialog it sits in.
  * - A click on the backdrop closes the dialog, also in browsers without `closedby="any"`.
- * The browser handles Escape, the focus trap and returning focus to the opener.
+ * The browser handles the focus trap and returning focus to the opener. Every way of closing, Escape included,
+ * plays the dialog's close animation first (`closeDialog` in src/lib/dialog.ts).
  */
 ---
 
 <script>
+  import {animateCloseRequests, closeDialog, openDialog} from '../lib/dialog'
+
+  for (const dialog of document.querySelectorAll('dialog')) animateCloseRequests(dialog)
+
   document.addEventListener('click', (event) => {
     const target = event.target as Element | null
     if (!target) return
@@ -19,21 +24,23 @@
       const dialog = document.getElementById(opener.dataset.dialogOpen ?? '')
       if (dialog instanceof HTMLDialogElement) {
         event.preventDefault()
+        // Switching dialogs: close the old one at once, so it hands focus back before the new one takes it.
         opener.closest('dialog')?.close()
         const group = opener.dataset.bookingGroup
         const radio = group && dialog.querySelector<HTMLInputElement>(`input[name="booking-group"][value="${CSS.escape(group)}"]`)
         if (radio) radio.checked = true
-        dialog.showModal()
+        openDialog(dialog)
       }
       return
     }
 
     if (target.closest('[data-dialog-close]')) {
-      target.closest('dialog')?.close()
+      const dialog = target.closest('dialog')
+      if (dialog) void closeDialog(dialog)
       return
     }
 
     // The dialogs have no padding, so a click on the <dialog> element itself is on the backdrop.
-    if (target instanceof HTMLDialogElement && target.open) target.close()
+    if (target instanceof HTMLDialogElement) void closeDialog(target)
   })
 </script>
