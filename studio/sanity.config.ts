@@ -6,6 +6,7 @@ import {structureTool} from 'sanity/structure'
 import {resolve} from './presentation/resolve.ts'
 import {schemaTypes} from './schemaTypes/index.ts'
 import {singletonTypes, structure} from './structure.ts'
+import {media} from 'sanity-plugin-media'
 
 // Singletons (home page, settings, etc.) can only be published or reverted,
 // never duplicated or deleted.
@@ -50,6 +51,7 @@ const workspace = (dataset: string, title: string, extraPlugins: PluginOptions[]
       }),
       // Norwegian Studio UI for the editors
       nbNOLocale(),
+      media(),
       ...extraPlugins,
     ],
 
