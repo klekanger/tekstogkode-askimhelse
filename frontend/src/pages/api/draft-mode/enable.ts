@@ -1,7 +1,7 @@
-import {validatePreviewUrl} from '@sanity/preview-url-secret'
 import {perspectiveCookieName} from '@sanity/preview-url-secret/constants'
 import type {APIRoute} from 'astro'
 import {sanityClient} from 'sanity:client'
+import {validatePreviewSecret} from '../../../sanity/lib/local-dataset'
 
 /** Called by the Presentation Tool to turn on draft mode. Path must match studio/sanity.config.ts. */
 export const GET: APIRoute = async ({request, cookies, redirect}) => {
@@ -10,7 +10,7 @@ export const GET: APIRoute = async ({request, cookies, redirect}) => {
     return new Response('Server misconfigured: missing read token', {status: 500})
   }
 
-  const {isValid, redirectTo = '/', studioPreviewPerspective} = await validatePreviewUrl(
+  const {isValid, redirectTo = '/', studioPreviewPerspective} = await validatePreviewSecret(
     sanityClient.withConfig({token}),
     request.url,
   )
