@@ -61,17 +61,19 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
-    // Pre-bundle CommonJS deps used by the Visual Editing overlays (dev server only).
+    // Pre-bundle the CommonJS deps of the Visual Editing overlays (dev server only). The frontend doesn't depend on
+    // React itself, so Vite can't find it from here; the nested form reaches it through the overlays' own packages.
+    // Without this the browser gets React's raw CommonJS and the Presentation Tool can't connect.
     optimizeDeps: {
       include: [
+        'react',
         'react/compiler-runtime',
         'react/jsx-runtime',
-        'lodash/isObject.js',
-        'lodash/groupBy.js',
-        'lodash/keyBy.js',
-        'lodash/partition.js',
-        'lodash/sortedIndex.js',
-      ],
+        'react-dom',
+        'react-dom/client',
+        'react-is',
+        'styled-components',
+      ].map((dep) => `@sanity/astro > @sanity/visual-editing > ${dep}`),
     },
   },
 })
