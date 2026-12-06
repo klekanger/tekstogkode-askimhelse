@@ -113,7 +113,7 @@ export const TREATMENT_QUERY = defineQuery(`{
   }
 }`)
 
-/** /plager. `showInMenu` also decides whether visitors may see the pages at all (see `src/lib/conditions.ts`). */
+/** /symptomer. `showInMenu` also decides whether visitors may see the pages at all (see `src/lib/conditions.ts`). */
 export const CONDITIONS_QUERY = defineQuery(`{
   "page": *[_type == "conditionsPage" && _id == "conditionsPage"][0] {
     showInMenu, heading, intro, unsure {heading, text}, ${seoFields}

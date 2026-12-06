@@ -18,8 +18,8 @@ export const resolve: PresentationPluginOptions['resolve'] = {
     {route: '/priser', filter: `_type == "priceList" && _id == "priceList"`},
     {route: '/kontakt-oss', filter: `_type == "contactPage" && _id == "contactPage"`},
     {route: '/behandlinger/:slug', filter: `_type == "treatment" && slug.current == $slug`},
-    {route: '/plager', filter: `_type == "conditionsPage" && _id == "conditionsPage"`},
-    {route: '/plager/:slug', filter: `_type == "condition" && slug.current == $slug`},
+    {route: '/symptomer', filter: `_type == "conditionsPage" && _id == "conditionsPage"`},
+    {route: '/symptomer/:slug', filter: `_type == "condition" && slug.current == $slug`},
     // Routes like /kurs and /personvern have no page document of their own (or not yet).
     // The Presentation Tool crashes when this query returns null, so fall back to the settings.
     {
@@ -65,13 +65,13 @@ export const resolve: PresentationPluginOptions['resolve'] = {
         locations: [{title: doc?.title ?? 'Kurs', href: doc?.slug ? `/kurs#${doc.slug}` : '/kurs'}],
       }),
     }),
-    conditionsPage: defineLocations({locations: [{title: 'Plager', href: '/plager'}]}),
+    conditionsPage: defineLocations({locations: [{title: 'Symptomer', href: '/symptomer'}]}),
     condition: defineLocations({
       select: {title: 'name', slug: 'slug.current'},
       resolve: (doc) => ({
         locations: [
-          {title: doc?.title ?? 'Plage', href: doc?.slug ? `/plager/${doc.slug}` : '/plager'},
-          {title: 'Plager', href: '/plager'},
+          {title: doc?.title ?? 'Symptom', href: doc?.slug ? `/symptomer/${doc.slug}` : '/symptomer'},
+          {title: 'Symptomer', href: '/symptomer'},
         ],
       }),
     }),

@@ -54,7 +54,7 @@ const structuredData = conditionData(
   {
     name: condition.name,
     description: condition.summary,
-    url: new URL(`/plager/${condition.slug}`, site),
+    url: new URL(`/symptomer/${condition.slug}`, site),
     image: condition.image?.asset ? urlFor(condition.image).width(1200).height(900).fit('crop').format('jpg').url() : undefined,
     treatments: treatments.map((t) => t.item.name ?? '').filter(Boolean),
   },
@@ -69,7 +69,7 @@ const structuredData = conditionData(
   <!-- Intro -->
   <section class="bg-surface">
     <div class="container-page pt-8 pb-12 lg:pt-10 lg:pb-16">
-      <Breadcrumbs items={[{label: 'Forside', href: '/'}, {label: 'Plager', href: '/plager'}, {label: condition.name}]} />
+      <Breadcrumbs items={[{label: 'Forside', href: '/'}, {label: 'Symptomer', href: '/symptomer'}, {label: condition.name}]} />
       <div class:list={['grid items-center gap-10 lg:gap-12', condition.image?.asset && 'lg:grid-cols-[minmax(0,1fr)_28rem]']}>
         <div>
           {area && <p class="eyebrow mb-3">{area}</p>}
@@ -215,19 +215,19 @@ const structuredData = conditionData(
 
   <!-- Related -->
   <nav class="container-page py-12 lg:py-16" aria-labelledby="related-heading">
-    <h2 id="related-heading" class="mb-6">{condition.related?.length ? 'Relaterte plager' : 'Andre plager'}</h2>
+    <h2 id="related-heading" class="mb-6">{condition.related?.length ? 'Relaterte symptomer' : 'Andre symptomer'}</h2>
     <ul class="flex flex-wrap gap-3">
       {
         condition.related?.map((r) => (
           <li>
-            <a href={`/plager/${r.slug}`} class="btn btn-lg btn-secondary">
+            <a href={`/symptomer/${r.slug}`} class="btn btn-lg btn-secondary">
               {r.name}
             </a>
           </li>
         ))
       }
       <li>
-        <a href="/plager" class="btn btn-lg btn-light border-moss">Alle plager <span aria-hidden="true">→</span></a>
+        <a href="/symptomer" class="btn btn-lg btn-light border-moss">Alle symptomer <span aria-hidden="true">→</span></a>
       </li>
     </ul>
   </nav>
