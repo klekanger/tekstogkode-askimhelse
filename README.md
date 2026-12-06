@@ -42,6 +42,8 @@ SIGNUP_FROM_EMAIL=                                # e.g. "Askim Helse <pamelding
 
 `PREVIEW_HOST` is only needed on Vercel (see below). Locally, every request counts as the preview host.
 
+The local Studio (`pnpm dev`) has a workspace per dataset, «Produksjon» at `/production` and «Utvikling» at `/development`, with a switcher in the top bar and the Vision tool for GROQ. `SANITY_STUDIO_DATASET` doesn't apply there. The deployed Studio has neither: it uses `SANITY_STUDIO_DATASET` alone. The frontend reads one dataset, `PUBLIC_SANITY_DATASET`, so the preview in Studio shows that dataset whichever workspace you're in. To preview the other one, restart the frontend with `PUBLIC_SANITY_DATASET=development pnpm dev`.
+
 ### One-time Sanity project setup
 
 ```sh

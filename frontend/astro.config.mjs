@@ -11,6 +11,13 @@ const {PUBLIC_SANITY_PROJECT_ID, PUBLIC_SANITY_DATASET, PUBLIC_SANITY_STUDIO_URL
   '',
 )
 
+const dataset = PUBLIC_SANITY_DATASET || 'production'
+
+// Click-to-edit links. The local Studio (`pnpm dev`) has one workspace per dataset at /<dataset>, so links on
+// localhost open the workspace for the dataset this frontend reads. The deployed Studio has a single workspace.
+const studioBase = PUBLIC_SANITY_STUDIO_URL || 'http://localhost:3333'
+const studioUrl = new URL(studioBase).hostname === 'localhost' ? `${studioBase.replace(/\/$/, '')}/${dataset}` : studioBase
+
 export default defineConfig({
   site: PUBLIC_SITE_URL || 'https://askimhelse.no',
   // Visual editing needs server rendering: draft mode is decided per request from a cookie.
@@ -43,12 +50,12 @@ export default defineConfig({
   integrations: [
     sanity({
       projectId: PUBLIC_SANITY_PROJECT_ID || 'cy1pembp',
-      dataset: PUBLIC_SANITY_DATASET || 'production',
+      dataset,
       apiVersion: '2026-03-01',
       // Draft reads must be fresh; published reads opt into the API CDN in load-query.ts.
       useCdn: false,
       stega: {
-        studioUrl: PUBLIC_SANITY_STUDIO_URL || 'http://localhost:3333',
+        studioUrl,
       },
     }),
   ],
