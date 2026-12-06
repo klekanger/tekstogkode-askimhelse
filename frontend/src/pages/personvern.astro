@@ -2,7 +2,7 @@
 /**
  * Privacy policy. A page in Studio with the slug «personvern» replaces the text below.
  * The fallback describes what this site actually stores (ADR 0003). Update it if that changes,
- * for example when analytics or anything from a third party is added.
+ * for example when anything from a third party is added.
  */
 import {stegaClean} from '@sanity/client/stega'
 import PageHeader from '../components/PageHeader.astro'
@@ -41,8 +41,17 @@ const systems = bookingSystemsFor(
 
           <h2>Ingen informasjonskapsler og ingen sporing</h2>
           <p>
-            Nettstedet bruker ikke informasjonskapsler (cookies), og vi sporer deg ikke. Skrifttypene ligger på vår egen server, og
-            kartet er et bilde. Det lastes altså ikke innhold fra Google, Facebook eller andre tredjeparter når du besøker sidene.
+            Nettstedet bruker ikke informasjonskapsler (cookies), og vi følger deg ikke på tvers av nettsteder. Skrifttypene ligger på
+            vår egen server, og kartet er et bilde. Det lastes altså ikke innhold fra Google, Facebook eller andre tredjeparter når du
+            besøker sidene.
+          </p>
+
+          <h2>Besøksstatistikk</h2>
+          <p>
+            Vi teller besøk med Vercel Web Analytics for å se hvilke sider som blir brukt. For hver side som vises, registreres
+            adressen til siden, hvilken side du kom fra, omtrent hvor du er (land, fylke og by), nettleser, operativsystem og om du
+            bruker mobil eller PC. Besøk skilles fra hverandre med en kode som lages fra forespørselen og slettes etter 24 timer.
+            Statistikken bruker ikke informasjonskapsler, er ikke knyttet til IP-adressen din, og vi kan ikke se hvem du er.
           </p>
 
           <h2>Drift av nettstedet</h2>

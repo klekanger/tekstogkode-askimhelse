@@ -1,6 +1,7 @@
 ---
 import {stegaClean} from '@sanity/client/stega'
 import {VisualEditing} from '@sanity/astro/visual-editing'
+import Analytics from '@vercel/analytics/astro'
 import {Font} from 'astro:assets'
 import BookingDialog from '../components/BookingDialog.astro'
 import DialogScript from '../components/DialogScript.astro'
@@ -79,6 +80,9 @@ const clinicImage = settings?.defaultShareImage?.asset
     <SiteFooter siteName={siteName} settings={settings} treatments={treatments} />
     <BookingDialog practitioners={practitioners} courses={courses} />
     <DialogScript />
+
+    <!-- Cookieless visitor statistics (ADR 0003). Public host only, so editors in the preview aren't counted. -->
+    {!Astro.locals.preview && <Analytics />}
 
     <VisualEditing enabled={draftMode} />
     {draftMode && <DisableDraftMode />}
