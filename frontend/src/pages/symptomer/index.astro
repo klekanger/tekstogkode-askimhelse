@@ -17,9 +17,9 @@ if (!conditionsVisible(page?.showInMenu, Astro.locals.preview)) {
   return Astro.rewrite('/404')
 }
 
-const heading = page?.heading ?? 'Hva plager deg?'
+const heading = page?.heading ?? 'Hvilke symptomer har du?'
 const intro =
-  page?.intro ?? 'Finn plagen din og se hvilken behandling som kan hjelpe. Er du usikker, ring oss, så hjelper vi deg å finne rett behandler.'
+  page?.intro ?? 'Se hvilken behandling som kan hjelpe. Er du usikker, ring oss, så hjelper vi deg å finne rett behandler.'
 const phone = stegaClean(data.phone ?? '')
 // Only areas that have a condition get a filter button.
 const areas = AREAS.filter((area) => conditions.some((c) => stegaClean(c.area) === area.id))
@@ -27,9 +27,9 @@ const areas = AREAS.filter((area) => conditions.some((c) => stegaClean(c.area) =
 
 <BaseLayout title={heading} description={intro} seo={page?.seo}>
   <HiddenSectionNotice hidden={!page?.showInMenu} />
-  <PageHeader heading={heading} lead={intro} crumb="Plager" />
+  <PageHeader heading={heading} lead={intro} crumb="Symptomer" />
 
-  <section class="container-page py-12 lg:py-16" aria-label="Plager">
+  <section class="container-page py-12 lg:py-16" aria-label="Symptomer">
     {
       areas.length > 1 && (
         <div class="mb-4 flex flex-wrap gap-2.5" role="group" aria-label="Filtrer etter område" hidden data-condition-filter>
@@ -48,14 +48,14 @@ const areas = AREAS.filter((area) => conditions.some((c) => stegaClean(c.area) =
 
     {
       conditions.length === 0 ? (
-        <p class="text-lead text-ink-soft">Det er ingen plager her ennå.</p>
+        <p class="text-lead text-ink-soft">Det er ingen symptomer her ennå.</p>
       ) : (
         <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {conditions.map((c) => (
             <li class="condition-card card relative flex flex-col gap-3 p-7" data-area={stegaClean(c.area)}>
               {areaLabel(stegaClean(c.area)) && <span class="eyebrow text-sm">{areaLabel(stegaClean(c.area))}</span>}
               <h2 class="text-[1.625rem] font-bold">
-                <a href={`/plager/${c.slug}`} class="no-underline after:absolute after:inset-0">
+                <a href={`/symptomer/${c.slug}`} class="no-underline after:absolute after:inset-0">
                   {c.name}
                 </a>
               </h2>
@@ -78,7 +78,7 @@ const areas = AREAS.filter((area) => conditions.some((c) => stegaClean(c.area) =
   <section class="container-page pb-12 lg:pb-24" aria-labelledby="unsure-heading">
     <div class="flex flex-col gap-6 rounded-card-lg bg-moss p-8 text-white sm:p-10 lg:flex-row lg:items-center lg:justify-between on-dark">
       <div class="max-w-2xl">
-        <h2 id="unsure-heading" class="mb-3 text-white">{page?.unsure?.heading ?? 'Finner du ikke plagen din?'}</h2>
+        <h2 id="unsure-heading" class="mb-3 text-white">{page?.unsure?.heading ?? 'Finner du ikke symptomet ditt?'}</h2>
         <p class="text-on-dark-muted">
           {
             page?.unsure?.text ??
@@ -118,7 +118,7 @@ const areas = AREAS.filter((area) => conditions.some((c) => stegaClean(c.area) =
         card.hidden = Boolean(area) && card.dataset.area !== area
         if (!card.hidden) shown++
       }
-      count.textContent = shown === 1 ? '1 plage' : `${shown} plager`
+      count.textContent = shown === 1 ? '1 symptom' : `${shown} symptomer`
     })
   }
 </script>

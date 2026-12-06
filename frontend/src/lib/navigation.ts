@@ -7,11 +7,11 @@ export const MAIN_NAVIGATION = [
   {label: 'Kontakt', href: '/kontakt-oss'},
 ]
 
-/** The main menu, with «Plager» after «Behandlinger» once the clinic has switched it on in Studio (src/lib/conditions.ts). */
+/** The main menu, with «Symptomer» after «Behandlinger» once the clinic has switched it on in Studio (src/lib/conditions.ts). */
 export function mainNavigation(showConditions: boolean) {
   if (!showConditions) return MAIN_NAVIGATION
   const [treatments, ...rest] = MAIN_NAVIGATION
-  return [treatments, {label: 'Plager', href: '/plager'}, ...rest]
+  return [treatments, {label: 'Symptomer', href: '/symptomer'}, ...rest]
 }
 
 /** True for the menu item that owns the current page, including its subpages. */

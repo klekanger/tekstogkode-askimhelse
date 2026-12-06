@@ -291,15 +291,15 @@ export const treatmentsPage = defineType({
 
 export const conditionsPage = defineType({
   name: 'conditionsPage',
-  title: 'Plager – side',
+  title: 'Symptomer – side',
   type: 'document',
   groups,
   fields: [
     defineField({
       name: 'showInMenu',
-      title: 'Vis "Plager" på nettsiden',
+      title: 'Vis "Symptomer" på nettsiden',
       description:
-        'Viser «Plager» i hovedmenyen, og sidene blir synlige for besøkende og Google. Før det kan de bare ses i forhåndsvisningen.',
+        'Viser «Symptomer» i hovedmenyen, og sidene blir synlige for besøkende og Google. Før det kan de bare ses i forhåndsvisningen.',
       type: 'boolean',
       group: 'content',
       initialValue: false,
@@ -307,7 +307,7 @@ export const conditionsPage = defineType({
     defineField({
       name: 'heading',
       title: 'Sidetittel',
-      description: 'F.eks. «Hva plager deg?».',
+      description: 'F.eks. «Hvilke symptomer har du?».',
       type: 'string',
       group: 'content',
       validation: (r) => r.required(),
@@ -316,14 +316,14 @@ export const conditionsPage = defineType({
     defineField({
       name: 'helpText',
       title: 'Tekst i bestillingsboksen',
-      description: 'Vises på hver plage ved «Bestill time», f.eks. «Du trenger ikke henvisning.»',
+      description: 'Vises på hvert symptom ved «Bestill time», f.eks. «Du trenger ikke henvisning.»',
       type: 'text',
       rows: 2,
       group: 'content',
     }),
     defineField({
       name: 'unsure',
-      title: 'Finner du ikke plagen din?',
+      title: 'Finner du ikke symptomet ditt?',
       description: 'Boksen nederst på oversikten.',
       type: 'object',
       group: 'content',
@@ -336,7 +336,7 @@ export const conditionsPage = defineType({
   ],
   preview: {
     select: {show: 'showInMenu'},
-    prepare: ({show}) => ({title: 'Plager – side', subtitle: show ? 'Vises på nettsiden' : 'Skjult for besøkende'}),
+    prepare: ({show}) => ({title: 'Symptomer – side', subtitle: show ? 'Vises på nettsiden' : 'Skjult for besøkende'}),
   },
 })
 

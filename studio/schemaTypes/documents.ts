@@ -9,7 +9,7 @@ import {imageField} from './objects.ts'
 /** Today's date in Norway as «YYYY-MM-DD», the same comparison the website uses to hide past course groups. */
 const todayInNorway = () => new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Oslo'}).format(new Date())
 
-/** The body areas that group conditions on /plager. The frontend has the same list in `src/lib/conditions.ts`. */
+/** The body areas that group conditions on /symptomer. The frontend has the same list in `src/lib/conditions.ts`. */
 export const CONDITION_AREAS = [
   {title: 'Rygg og nakke', value: 'rygg-nakke'},
   {title: 'Hode', value: 'hode'},
@@ -300,7 +300,7 @@ export const page = defineType({
 
 export const condition = defineType({
   name: 'condition',
-  title: 'Plage',
+  title: 'Symptom',
   type: 'document',
   icon: ActivityIcon,
   orderings,
@@ -318,7 +318,7 @@ export const condition = defineType({
     defineField({
       name: 'area',
       title: 'Område',
-      description: 'Plagene kan filtreres på område på oversiktssiden.',
+      description: 'Symptomene kan filtreres på område på oversiktssiden.',
       type: 'string',
       group: 'content',
       options: {list: CONDITION_AREAS, layout: 'radio'},
@@ -336,8 +336,8 @@ export const condition = defineType({
     imageField('image', 'Bilde', {group: 'content'}),
     defineField({
       name: 'body',
-      title: 'Om plagen',
-      description: 'Hva plagen er, og typiske tegn. Vises under overskriften «Om …».',
+      title: 'Om symptomet',
+      description: 'Hva symptomet er, og typiske tegn. Vises under overskriften «Om …».',
       type: 'blockContent',
       group: 'content',
     }),
@@ -393,7 +393,7 @@ export const condition = defineType({
             }),
             defineField({
               name: 'text',
-              title: 'Hvordan den hjelper mot denne plagen',
+              title: 'Hvordan den hjelper mot dette symptomet',
               description: 'Står den tom, brukes behandlingens korte beskrivelse.',
               type: 'text',
               rows: 3,
@@ -409,7 +409,7 @@ export const condition = defineType({
     }),
     defineField({
       name: 'related',
-      title: 'Relaterte plager',
+      title: 'Relaterte symptomer',
       type: 'array',
       group: 'content',
       of: [defineArrayMember({type: 'reference', to: [{type: 'condition'}]})],

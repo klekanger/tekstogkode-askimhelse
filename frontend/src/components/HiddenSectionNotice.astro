@@ -1,5 +1,5 @@
 ---
-/** Shown to editors on the preview host when Plager is still switched off, so they know visitors can't see the page yet. */
+/** Shown to editors on the preview host when Symptomer is still switched off, so they know visitors can't see the page yet. */
 interface Props {
   hidden: boolean
 }
@@ -11,8 +11,8 @@ const show = Astro.props.hidden && Astro.locals.preview
   show && (
     <div class="bg-moss text-white" role="note">
       <p class="container-page py-3 text-[0.9375rem]">
-        <strong>Skjult for besøkende.</strong> Plager vises bare i forhåndsvisningen til «Vis Plager på nettsiden» er slått på under
-        «Plager – side og visning» i Studio.
+        <strong>Skjult for besøkende.</strong> Symptomer vises bare i forhåndsvisningen til «Vis Symptomer på nettsiden» er slått på under
+        «Symptomer – side og visning» i Studio.
       </p>
     </div>
   )
