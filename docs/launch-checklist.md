@@ -87,7 +87,7 @@ Do **not** run the WordPress import again once the clinic has started editing. `
   - `askimhelse.no` verified as a sender domain: add SMTP2GO's SPF/DKIM records next to the existing email records, without touching MX
   - `SMTP2GO_API_KEY` and `SIGNUP_FROM_EMAIL` set in Vercel
   - a test signup sent through the production deployment
-- [ ] Decide on analytics. ADR 0003 allows cookieless analytics (Vercel Web Analytics) without a banner. If it's turned on, add a section to the Personvern text.
+- [ ] Vercel → Project → Analytics → **Enable** Web Analytics, then redeploy. The site already loads the script on the public host (ADR 0003), and the Personvern default text describes it. A clinic-written Personvern page must cover it too.
 - [ ] Run the `Preview checks` workflow (or `BASE_URL=… pnpm test` and Lighthouse) against the production deployment with real content.
 
 ## 4. The switch
