@@ -18,6 +18,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sanity": "^7.0.0",
+    "sanity-plugin-asset-source-unsplash": "^8.0.1",
     "sanity-plugin-media": "^7.1.0",
     "styled-components": "^6.7.0"
   },
