@@ -53,6 +53,7 @@ export const HOME_QUERY = defineQuery(`{
   "page": *[_type == "homePage" && _id == "homePage"][0] {
     hero {eyebrow, heading, text, points, image {${imageFields}}},
     highlight {heading, text, note, image {${imageFields}}},
+    "sections": sections[].section,
     coursesIntro,
     closingText,
     ${seoFields}
