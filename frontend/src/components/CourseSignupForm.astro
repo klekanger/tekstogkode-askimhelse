@@ -2,6 +2,7 @@
 /**
  * Signup form for one course (ADR 0005). It posts to /kurs/pamelding and works without JavaScript.
  * With JavaScript, the answer replaces the form in place, and choosing a full group changes the button to «venteliste».
+ * A link to /kurs?gruppe=<session _key>#<course slug> (from the front page) opens the course and, with JavaScript, chooses that group.
  */
 import {FIELDS, NOTE_MAX} from '../lib/course-signup'
 import {firstName, formatLongDate} from '../lib/format'
@@ -133,6 +134,15 @@ const WAITLIST = 'Sett meg på venteliste'
       return picked?.hasAttribute('data-waitlist') ? button.dataset.waitlistLabel! : button.dataset.label!
     }
     form.addEventListener('change', () => (button.textContent = label()))
+
+    // Choose the group a link pointed to, e.g. «Neste oppstarter» on the front page. The link's #slug scrolls to
+    // the top of the course, so the title and description are read first.
+    const group = new URLSearchParams(location.search).get('gruppe')
+    const radio = group ? form.querySelector<HTMLInputElement>(`input[type="radio"][value="${CSS.escape(group)}"]`) : null
+    if (radio) {
+      radio.checked = true
+      button.textContent = label()
+    }
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault()

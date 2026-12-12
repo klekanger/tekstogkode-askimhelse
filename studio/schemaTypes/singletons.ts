@@ -181,7 +181,7 @@ export const homePage = defineType({
     defineField({
       name: 'coursesIntro',
       title: 'Tekst om kurs',
-      description: 'Vises ved siden av kursene, f.eks. «Barseltrening, hypopressiv trening og trening i sal».',
+      description: 'Vises under overskriften «Kurs og gruppetrening», f.eks. «Små grupper ledet av behandlerne våre».',
       type: 'text',
       rows: 2,
       group: 'content',

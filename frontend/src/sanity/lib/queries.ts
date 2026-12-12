@@ -66,7 +66,7 @@ export const HOME_QUERY = defineQuery(`{
   },
   "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {
     _id, title, "slug": slug.current, duration, price, signupUrl,
-    "excerpt": pt::text(body[style == "normal"][0]),
+    "summary": coalesce(summary, pt::text(body[style == "normal"][0])),
     sessions[] {_key, schedule, startDate, startNote, fullyBooked, "instructor": instructor->name}
   },
   "contact": *[_type == "siteSettings" && _id == "siteSettings"][0] {

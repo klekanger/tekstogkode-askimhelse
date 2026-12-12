@@ -41,3 +41,26 @@ export function todayInNorway(): string {
 export function inSentence(name: string): string {
   return /[A-ZÆØÅ]/.test(name.slice(1)) ? name : name.charAt(0).toLowerCase() + name.slice(1)
 }
+
+const parseDate = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(Date.UTC(y!, m! - 1, d!, 12))
+}
+const shortDate = new Intl.DateTimeFormat('nb-NO', {weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'})
+const shortMonth = new Intl.DateTimeFormat('nb-NO', {month: 'short', timeZone: 'UTC'})
+
+/** «2026-12-16» → «ons. 16. des.». */
+export function formatShortDate(date: string): string {
+  return shortDate.format(parseDate(date))
+}
+
+/** «2026-12-16» → {day: «16», month: «des»}, for a calendar tile. */
+export function dateTile(date: string): {day: string; month: string} {
+  const d = parseDate(date)
+  return {day: String(d.getUTCDate()), month: shortMonth.format(d).replace('.', '')}
+}
+
+/** Whole days from `from` to `to`, both «YYYY-MM-DD». */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseDate(to).getTime() - parseDate(from).getTime()) / 86_400_000)
+}
