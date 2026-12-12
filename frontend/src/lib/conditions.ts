@@ -19,11 +19,6 @@ export function areaLabel(id: string | null | undefined): string | undefined {
   return AREAS.find((area) => area.id === id)?.label
 }
 
-/** Whether this request may see the Symptomer pages. */
-export function conditionsVisible(showInMenu: boolean | null | undefined, preview: boolean): boolean {
-  return showInMenu === true || preview
-}
-
 /** «1 symptom» / «4 symptomer». */
 export function conditionCount(n: number): string {
   return n === 1 ? '1 symptom' : `${n} symptomer`

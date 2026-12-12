@@ -1,6 +1,6 @@
 import {stegaClean} from '@sanity/client/stega'
 
-const TITLE_MAX = 60
+export const TITLE_MAX = 60
 const DESCRIPTION_MAX = 160
 
 type Text = string | null | undefined

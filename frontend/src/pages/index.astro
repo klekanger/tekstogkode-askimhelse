@@ -1,5 +1,7 @@
 ---
 import {stegaClean} from '@sanity/client/stega'
+import ArticleCard from '../components/ArticleCard.astro'
+import ArticleLead from '../components/ArticleLead.astro'
 import ContactDetails from '../components/ContactDetails.astro'
 import SanityImage from '../components/SanityImage.astro'
 import SectionHeading from '../components/SectionHeading.astro'
@@ -7,16 +9,17 @@ import StaticMap from '../components/StaticMap.astro'
 import TreatmentCard from '../components/TreatmentCard.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import {capitalize, dateTile, daysBetween, excerpt, firstName, formatLongDate, formatShortDate, numberWord, todayInNorway} from '../lib/format'
+import {NEWS_PATH, newsName} from '../lib/news'
+import {sectionVisible} from '../lib/navigation'
 import {getDraftModeProps} from '../sanity/lib/draft-mode'
 import {loadQuery} from '../sanity/lib/load-query'
 import {HOME_QUERY} from '../sanity/lib/queries'
 import type {HOME_QUERY_RESULT} from '../sanity/sanity.types'
 
 const {data} = await loadQuery<HOME_QUERY_RESULT>({query: HOME_QUERY, ...getDraftModeProps(Astro)})
-const {page, treatments, about, employees, courses, contact} = data
+const {page, treatments, about, employees, courses, contact, news, articles} = data
 const hero = page?.hero
 const highlight = page?.highlight
-
 
 const today = todayInNorway()
 const courseCards = courses.map((course) => {
@@ -76,10 +79,15 @@ const nextStarts = courseCards
     }
   })
 
+// Aktuelt: the newest article with a picture leads, the next three go beside it (src/lib/news.ts).
+const showNews = sectionVisible(news?.showInMenu, Astro.locals.preview) && articles.length > 0
+const newsLead = articles.find((a) => a.image?.asset) ?? articles[0]
+const newsSide = articles.filter((a) => a !== newsLead).slice(0, 3)
+
 const checkIcon = 'M20 6 9 17l-5-5'
 
 // Editors drag these into order in Studio. A section the list leaves out keeps its default place after the others.
-const DEFAULT_ORDER = ['treatments', 'highlight', 'team', 'courses'] as const
+const DEFAULT_ORDER = ['treatments', 'highlight', 'team', 'courses', 'news'] as const
 type SectionKey = (typeof DEFAULT_ORDER)[number]
 const isSection = (value: string): value is SectionKey => (DEFAULT_ORDER as readonly string[]).includes(value)
 const chosen = (page?.sections ?? []).map((s) => stegaClean(s)).filter((s): s is SectionKey => !!s && isSection(s))
@@ -218,7 +226,7 @@ const sectionOrder = [...new Set([...chosen, ...DEFAULT_ORDER])]
                 {
                   nextStarts.length > 0 && (
                     <div class="flex flex-col gap-5 rounded-card bg-white p-6 sm:px-8 sm:py-7">
-                      <h3 class="text-[1.375rem] font-bold">Neste oppstarter</h3>
+                      <h3 class="text-[1.375rem] font-bold">Kommende kurs</h3>
                       <ol class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15.5rem),1fr))] gap-3.5">
                         {nextStarts.map((s) => (
                           <li class="relative flex items-center gap-3.5 rounded-2xl border border-border p-3.5 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-moss">
@@ -277,6 +285,26 @@ const sectionOrder = [...new Set([...chosen, ...DEFAULT_ORDER])]
             </section>
           )
         }
+        {/* Aktuelt */}
+        {
+          section === 'news' && showNews && newsLead && (
+            <section class="container-page mt-16 mb-12 lg:mt-22 lg:mb-18" aria-labelledby="news-heading">
+              <SectionHeading id="news-heading" heading={newsName(stegaClean(news?.name))} link={{href: NEWS_PATH, label: 'Se alle nyheter og artikler'}}>
+                {news?.frontPageIntro && <p>{news.frontPageIntro}</p>}
+              </SectionHeading>
+              <div class="flex flex-wrap items-stretch gap-6">
+                <ArticleLead article={newsLead} layout="stacked" headingLevel={3} class="min-w-0 flex-[3_1_min(100%,35rem)]" />
+                {newsSide.length > 0 && (
+                  <ul class="flex min-w-0 flex-[2_1_min(100%,23.75rem)] flex-col gap-4">
+                    {newsSide.map((a) => (
+                      <ArticleCard article={a} headingLevel={3} compact />
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+          )
+        }
       </Fragment>
     ))
   }
@@ -292,4 +320,3 @@ const sectionOrder = [...new Set([...chosen, ...DEFAULT_ORDER])]
     <StaticMap image={contact?.mapImage} credit={contact?.mapCredit} mapsUrl={contact?.mapsUrl} address={contact?.address} />
   </section>
 </BaseLayout>
-

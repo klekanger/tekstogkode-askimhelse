@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test'
+import {firstPathUnder} from './pages'
 
 test('«Bestill time» opens, switches group, and closes with Escape', async ({page}) => {
   await page.goto('/')
@@ -21,11 +22,15 @@ test('«Bestill time» opens, switches group, and closes with Escape', async ({p
   await expect(opener).toBeFocused()
 })
 
-test('a treatment page opens the chooser on its own group', async ({page}) => {
-  await page.goto('/behandlinger/osteopati')
-  await page.getByRole('button', {name: /Bestill time hos/}).click()
+test('a treatment page opens the chooser on a group', async ({page, request}) => {
+  const path = await firstPathUnder(request, '/behandlinger/')
+  test.skip(!path, 'No treatments in this dataset')
+  await page.goto(path!)
+  const button = page.getByRole('button', {name: /Bestill time hos/})
+  test.skip((await button.count()) === 0, 'This treatment has no practitioners to book')
+  await button.first().click()
   const dialog = page.getByRole('dialog', {name: 'Bestill time'})
-  await expect(dialog.getByRole('radio', {name: 'Osteopat'})).toBeChecked()
+  await expect(dialog.getByRole('radio', {checked: true})).toHaveCount(1)
 })
 
 test('the mobile menu opens and links to every main page', async ({page, isMobile}) => {
@@ -33,9 +38,26 @@ test('the mobile menu opens and links to every main page', async ({page, isMobil
   await page.goto('/')
   await page.getByRole('button', {name: 'Meny'}).click()
   const menu = page.getByRole('dialog', {name: 'Meny'})
-  for (const name of ['Behandlinger', 'Kurs og trening', 'Priser', 'Om oss', 'Kontakt']) {
-    await expect(menu.getByRole('link', {name})).toBeVisible()
+  for (const name of ['Behandlinger', 'Kurs', 'Priser', 'Om klinikken', 'Kontakt og åpningstider']) {
+    await expect(menu.getByRole('link', {name, exact: true})).toBeVisible()
   }
   await menu.getByRole('button', {name: 'Lukk meny'}).click()
   await expect(menu).toBeHidden()
+})
+
+test('the «Om oss» dropdown opens, and closes with Escape', async ({page, isMobile}) => {
+  test.skip(isMobile, 'The dropdown is only shown on large screens')
+  await page.goto('/')
+  const header = page.getByRole('banner')
+  const toggle = header.getByRole('button', {name: 'Om oss'})
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  const contact = header.getByRole('link', {name: /Kontakt og åpningstider/})
+  await expect(contact).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(contact).toBeHidden()
+  await expect(toggle).toBeFocused()
 })

@@ -1,18 +1,26 @@
 ---
 import {stegaClean} from '@sanity/client/stega'
 import Logo from '../assets/logo.svg'
-import {formatPhone, isCurrent, mainNavigation, telHref} from '../lib/navigation'
+import {formatPhone, isCurrent, isCurrentGroup, isGroup, mainNavigation, NAV_ICONS, telHref} from '../lib/navigation'
 
 interface Props {
   siteName: string
   phone: string | null | undefined
+  /** «Rådhusgata 23, Askim», under «Kontakt og åpningstider». */
+  address?: string
   /** Puts «Symptomer» in the menu. */
   showConditions?: boolean
+  /** Aktuelt's name when it is switched on, else null. */
+  newsName?: string | null
 }
 
-const {siteName, phone, showConditions = false} = Astro.props
-const navigation = mainNavigation(showConditions)
+const {siteName, phone, address = '', showConditions = false, newsName = null} = Astro.props
 const phoneText = stegaClean(phone ?? '')
+const navigation = mainNavigation({
+  showConditions,
+  newsName,
+  contactLine: [address, phoneText && formatPhone(phoneText)].filter(Boolean).join(' · '),
+})
 const pathname = Astro.url.pathname
 
 const phoneIcon =
@@ -26,19 +34,53 @@ const phoneIcon =
     </a>
 
     <nav aria-label="Hovedmeny" class="hidden lg:block">
-      <ul class="flex items-center gap-x-7">
+      <ul class="flex items-center gap-x-8">
         {
-          navigation.map((item) => (
-            <li>
-              <a
-                href={item.href}
-                class="nav-link"
-                aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}
-              >
-                {item.label}
-              </a>
-            </li>
-          ))
+          navigation.map((item) =>
+            isGroup(item) ? (
+              <li class="relative" data-nav-group>
+                <button
+                  type="button"
+                  class="nav-link gap-1.5"
+                  aria-expanded="false"
+                  aria-controls={`nav-${item.id}`}
+                  data-current={isCurrentGroup(item, pathname) ? '' : undefined}
+                >
+                  {item.label}
+                  <svg class="nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+                <div id={`nav-${item.id}`} class="nav-panel" hidden>
+                  <ul class="grid w-[35rem] grid-cols-2 gap-0.5">
+                    {item.items.map((link) => (
+                      <li>
+                        <a
+                          href={link.href}
+                          class="flex items-start gap-3.5 rounded-2xl p-4 no-underline hover:bg-surface"
+                          aria-current={isCurrent(link.href, pathname) ? 'page' : undefined}
+                        >
+                          <span class="flex size-10 flex-none items-center justify-center rounded-xl bg-surface text-sage" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              {NAV_ICONS[link.icon].map((d) => <path d={d} />)}
+                            </svg>
+                          </span>
+                          <span class="flex flex-col gap-0.5">
+                            <span class="font-semibold text-moss">{link.label}</span>
+                            <span class="text-sm leading-snug text-muted">{link.description}</span>
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            ) : (
+              <li>
+                <a href={item.href} class="nav-link" aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}>
+                  {item.label}
+                </a>
+              </li>
+            ),
+          )
         }
       </ul>
     </nav>
@@ -76,18 +118,38 @@ const phoneIcon =
     <nav aria-label="Hovedmeny" class="container-page flex-1 py-6">
       <ul class="grid border-t border-border">
         {
-          navigation.map((item) => (
-            <li class="border-b border-border">
-              <a
-                href={item.href}
-                class="flex min-h-14 items-center justify-between font-heading text-xl font-semibold text-moss no-underline aria-[current=page]:text-sage"
-                aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}
-              >
-                {item.label}
-                <span aria-hidden="true">→</span>
-              </a>
-            </li>
-          ))
+          navigation.map((item) =>
+            isGroup(item) ? (
+              <li class="border-b border-border py-3">
+                <p class="py-2 font-heading text-xl font-semibold text-moss" id={`menu-${item.id}`}>{item.label}</p>
+                <ul aria-labelledby={`menu-${item.id}`} class="grid pl-4">
+                  {item.items.map((link) => (
+                    <li>
+                      <a
+                        href={link.href}
+                        class="flex min-h-12 items-center justify-between text-lg font-medium text-moss no-underline aria-[current=page]:text-sage"
+                        aria-current={isCurrent(link.href, pathname) ? 'page' : undefined}
+                      >
+                        {link.label}
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ) : (
+              <li class="border-b border-border">
+                <a
+                  href={item.href}
+                  class="flex min-h-14 items-center justify-between font-heading text-xl font-semibold text-moss no-underline aria-[current=page]:text-sage"
+                  aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}
+                >
+                  {item.label}
+                  <span aria-hidden="true">→</span>
+                </a>
+              </li>
+            ),
+          )
         }
       </ul>
     </nav>
@@ -105,6 +167,34 @@ const phoneIcon =
   </div>
 </dialog>
 
+<script>
+  /**
+   * «Om oss» dropdown: a disclosure button (aria-expanded). Closes on Escape (focus back on the button),
+   * on a click outside, and when focus leaves it, so it never covers the page by accident.
+   */
+  for (const group of document.querySelectorAll<HTMLElement>('[data-nav-group]')) {
+    const button = group.querySelector('button')!
+    const panel = group.querySelector<HTMLElement>('.nav-panel')!
+    const setOpen = (open: boolean) => {
+      button.setAttribute('aria-expanded', String(open))
+      panel.hidden = !open
+    }
+    button.addEventListener('click', () => setOpen(panel.hidden))
+    group.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !panel.hidden) {
+        setOpen(false)
+        button.focus()
+      }
+    })
+    group.addEventListener('focusout', (event) => {
+      if (!group.contains(event.relatedTarget as Node | null)) setOpen(false)
+    })
+    document.addEventListener('click', (event) => {
+      if (!group.contains(event.target as Node)) setOpen(false)
+    })
+  }
+</script>
+
 <style>
   .nav-link {
     display: inline-flex;
@@ -114,17 +204,41 @@ const phoneIcon =
     font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
+    cursor: pointer;
 
     &:hover,
-    &[aria-current='page'] {
+    &[aria-current='page'],
+    &[data-current] {
       text-decoration: underline;
       text-decoration-thickness: 2px;
       text-underline-offset: 0.4em;
     }
 
-    &[aria-current='page'] {
+    &[aria-current='page'],
+    &[data-current] {
       text-decoration-color: var(--color-sage);
     }
+  }
+
+  .nav-chevron {
+    transition: rotate 150ms;
+  }
+
+  [aria-expanded='true'] .nav-chevron {
+    rotate: 180deg;
+  }
+
+  .nav-panel {
+    position: absolute;
+    top: calc(100% + 0.875rem);
+    left: 50%;
+    z-index: 50;
+    translate: -50% 0;
+    padding: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 1.375rem;
+    background: #fff;
+    box-shadow: 0 18px 48px rgb(55 62 40 / 0.16);
   }
 
   .menu-dialog {

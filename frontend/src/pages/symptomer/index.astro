@@ -2,8 +2,8 @@
 import HiddenSectionNotice from '../../components/HiddenSectionNotice.astro'
 import PageHeader from '../../components/PageHeader.astro'
 import BaseLayout from '../../layouts/BaseLayout.astro'
-import {AREAS, areaLabel, conditionCount, conditionsVisible} from '../../lib/conditions'
-import {formatPhone, telHref} from '../../lib/navigation'
+import {AREAS, areaLabel, conditionCount} from '../../lib/conditions'
+import {formatPhone, sectionVisible, telHref} from '../../lib/navigation'
 import {getDraftModeProps} from '../../sanity/lib/draft-mode'
 import {loadQuery} from '../../sanity/lib/load-query'
 import {CONDITIONS_QUERY} from '../../sanity/lib/queries'
@@ -13,7 +13,7 @@ import {stegaClean} from '@sanity/client/stega'
 const {data} = await loadQuery<CONDITIONS_QUERY_RESULT>({query: CONDITIONS_QUERY, ...getDraftModeProps(Astro)})
 const {page, conditions} = data
 
-if (!conditionsVisible(page?.showInMenu, Astro.locals.preview)) {
+if (!sectionVisible(page?.showInMenu, Astro.locals.preview)) {
   return Astro.rewrite('/404')
 }
 
@@ -26,7 +26,7 @@ const areas = AREAS.filter((area) => conditions.some((c) => stegaClean(c.area) =
 ---
 
 <BaseLayout title={heading} description={intro} seo={page?.seo}>
-  <HiddenSectionNotice hidden={!page?.showInMenu} />
+  <HiddenSectionNotice hidden={!page?.showInMenu} section="conditions" />
   <PageHeader heading={heading} lead={intro} crumb="Symptomer" />
 
   <section class="container-page py-12 lg:py-16" aria-label="Symptomer">
@@ -124,30 +124,6 @@ const areas = AREAS.filter((area) => conditions.some((c) => stegaClean(c.area) =
 </script>
 
 <style>
-  .chip-toggle {
-    display: inline-flex;
-    min-height: 2.75rem;
-    align-items: center;
-    padding: 0.5rem 1.125rem;
-    border: 1.5px solid var(--color-border-strong);
-    border-radius: var(--radius-pill);
-    background: #fff;
-    color: var(--color-moss);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    cursor: pointer;
-
-    &:hover {
-      border-color: var(--color-moss);
-    }
-
-    &[aria-pressed='true'] {
-      border-color: var(--color-sage);
-      background: var(--color-sage);
-      color: #fff;
-    }
-  }
-
   .condition-card {
     transition: border-color 150ms;
 

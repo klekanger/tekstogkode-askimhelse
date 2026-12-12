@@ -1,0 +1,23 @@
+---
+/** «Nyhet» / «Fagartikkel» pill. Fagartikler are dark; news is light, white on the surface colour so it stays visible. */
+import {stegaClean} from '@sanity/client/stega'
+import {kindLabel} from '../lib/news'
+
+interface Props {
+  kind: string | null | undefined
+  /** The tag sits on the surface colour. */
+  onSurface?: boolean
+}
+
+const {kind, onSurface = false} = Astro.props
+const clean = stegaClean(kind)
+---
+
+<span
+  class:list={[
+    'rounded-full px-2.5 py-1 text-[0.8125rem] leading-none font-semibold',
+    clean === 'fagartikkel' ? 'bg-moss text-white' : onSurface ? 'bg-white text-moss' : 'bg-surface text-moss',
+  ]}
+>
+  {kindLabel(clean)}
+</span>

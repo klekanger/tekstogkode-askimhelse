@@ -1,0 +1,70 @@
+---
+/**
+ * The large article at the top of Aktuelt and of the front page's section.
+ * `stacked`: picture on top (front page). `split`: picture beside the text on wide screens (Aktuelt).
+ */
+import {articleHref, articleIsoDate, formatArticleDate, readingMinutes} from '../lib/news'
+import ArticleAuthor from './ArticleAuthor.astro'
+import type {ArticleCardData} from './ArticleCard.astro'
+import ArticleTag from './ArticleTag.astro'
+import SanityImage from './SanityImage.astro'
+
+interface Props {
+  article: ArticleCardData
+  layout: 'stacked' | 'split'
+  headingLevel?: 2 | 3
+  class?: string
+}
+
+const {article, layout, headingLevel = 2, class: className} = Astro.props
+const Heading = `h${headingLevel}` as 'h2' | 'h3'
+const split = layout === 'split'
+---
+
+<article
+  class:list={[
+    'article-lead relative flex flex-col overflow-hidden rounded-card-lg bg-surface',
+    split && 'lg:flex-row',
+    className,
+  ]}
+>
+  {
+    article.image?.asset && (
+      <SanityImage
+        image={{...article.image, alt: '', decorative: true}}
+        widths={[480, 800, 1120, 1440]}
+        sizes={split ? '(min-width: 64rem) 38rem, calc(100vw - 2rem)' : '(min-width: 76rem) 44rem, (min-width: 64rem) 58vw, calc(100vw - 2rem)'}
+        aspect={split ? 16 / 10 : 2}
+        class:list={['w-full bg-white object-cover', split ? 'aspect-16/10 lg:w-[52%] lg:flex-none' : 'aspect-2/1']}
+      />
+    )
+  }
+  <div class:list={['flex flex-1 flex-col gap-3 p-6 sm:p-8', split ? 'justify-center lg:p-11' : 'sm:px-9 sm:pb-9']}>
+    <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
+      <ArticleTag kind={article.kind} onSurface />
+      <span>
+        <time datetime={articleIsoDate(article.publishedAt)}>{formatArticleDate(article.publishedAt)}</time> ·
+        {readingMinutes(article.wordCount)} min lesetid
+      </span>
+    </p>
+    <Heading class="text-[clamp(1.75rem,1.4rem+1.4vw,2.375rem)] leading-[1.12] font-bold">
+      <a href={articleHref(article.slug)} class="no-underline after:absolute after:inset-0 focus-visible:outline-none">
+        {article.title}
+      </a>
+    </Heading>
+    <p class="text-lead text-ink-soft">{article.excerpt}</p>
+    {article.author && <div class:list={['pt-2', !split && 'mt-auto']}><ArticleAuthor author={article.author} /></div>}
+  </div>
+</article>
+
+<style>
+  .article-lead:has(a:focus-visible) {
+    outline: 3px solid var(--color-moss);
+    outline-offset: 3px;
+  }
+
+  .article-lead:hover h2 a,
+  .article-lead:hover h3 a {
+    text-decoration: underline;
+  }
+</style>

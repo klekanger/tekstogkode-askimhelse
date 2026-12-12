@@ -20,6 +20,8 @@ export const resolve: PresentationPluginOptions['resolve'] = {
     {route: '/behandlinger/:slug', filter: `_type == "treatment" && slug.current == $slug`},
     {route: '/symptomer', filter: `_type == "conditionsPage" && _id == "conditionsPage"`},
     {route: '/symptomer/:slug', filter: `_type == "condition" && slug.current == $slug`},
+    {route: '/aktuelt', filter: `_type == "newsPage" && _id == "newsPage"`},
+    {route: '/aktuelt/:slug', filter: `_type == "article" && slug.current == $slug`},
     // Routes like /kurs and /personvern have no page document of their own (or not yet).
     // The Presentation Tool crashes when this query returns null, so fall back to the settings.
     {
@@ -72,6 +74,17 @@ export const resolve: PresentationPluginOptions['resolve'] = {
         locations: [
           {title: doc?.title ?? 'Symptom', href: doc?.slug ? `/symptomer/${doc.slug}` : '/symptomer'},
           {title: 'Symptomer', href: '/symptomer'},
+        ],
+      }),
+    }),
+    newsPage: defineLocations({locations: [{title: 'Aktuelt', href: '/aktuelt'}, home]}),
+    article: defineLocations({
+      select: {title: 'title', slug: 'slug.current'},
+      resolve: (doc) => ({
+        locations: [
+          {title: doc?.title ?? 'Artikkel', href: doc?.slug ? `/aktuelt/${doc.slug}` : '/aktuelt'},
+          {title: 'Aktuelt', href: '/aktuelt'},
+          home,
         ],
       }),
     }),

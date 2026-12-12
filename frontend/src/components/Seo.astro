@@ -20,17 +20,23 @@ export interface Props {
   seo?: {title?: string | null; description?: string | null; image?: ShareImage} | null | undefined
   siteDescription?: string | null | undefined
   defaultImage?: ShareImage
+  /**
+   * Path plus query for the canonical URL, e.g. «/aktuelt?side=2». Defaults to the path alone, which drops tracking
+   * and other stray query params. Pages whose query string picks the content pass their own.
+   */
+  canonicalPath?: string | undefined
   /** Keeps the page out of search results, e.g. the 404 page. */
   noindex?: boolean
 }
 
-const {siteName, title, description, image, seo, siteDescription, defaultImage, noindex = false} = Astro.props
+const {siteName, title, description, image, seo, canonicalPath, siteDescription, defaultImage, noindex = false} =
+  Astro.props
 
 const fullTitle = pageTitle({seoTitle: seo?.title, title, siteName})
 const metaDesc = metaDescription(seo?.description, description, siteDescription)
 
 // Canonical always points at the public site, also when viewed on the preview host.
-const canonical = new URL(Astro.url.pathname, Astro.site).href
+const canonical = new URL(canonicalPath ?? Astro.url.pathname, Astro.site).href
 
 const shareSource = [seo?.image, image, defaultImage].find((img) => img?.asset)
 const share = shareSource

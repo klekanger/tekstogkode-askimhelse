@@ -10,6 +10,7 @@ import JsonLd from '../components/JsonLd.astro'
 import Seo from '../components/Seo.astro'
 import SiteFooter from '../components/SiteFooter.astro'
 import SiteHeader from '../components/SiteHeader.astro'
+import {newsName} from '../lib/news'
 import {clinic} from '../lib/structured-data'
 import {getDraftModeProps, isDraftMode} from '../sanity/lib/draft-mode'
 import {urlFor} from '../sanity/lib/image'
@@ -29,10 +30,12 @@ interface Props {
   image?: SeoProps['image']
   /** The page's «SEO» tab. */
   seo?: SeoProps['seo']
+  /** Path plus query for the canonical URL, for pages whose query string picks the content. */
+  canonicalPath?: SeoProps['canonicalPath']
   noindex?: boolean
 }
 
-const {title, description, image, seo, noindex} = Astro.props
+const {title, description, image, seo, canonicalPath, noindex} = Astro.props
 const draftMode = isDraftMode(Astro)
 
 const {data} = await loadQuery<LAYOUT_QUERY_RESULT>({
@@ -40,8 +43,11 @@ const {data} = await loadQuery<LAYOUT_QUERY_RESULT>({
   ...getDraftModeProps(Astro),
 })
 
-const {settings, treatments, practitioners, courses, showConditions} = data
+const {settings, treatments, practitioners, courses, showConditions, news} = data
 const siteName = stegaClean(settings?.title) || 'Askim Helse'
+// Aktuelt is in the menu and footer only once it is switched on (src/lib/news.ts).
+const newsLabel = news?.showInMenu ? newsName(stegaClean(news.name)) : null
+const shortAddress = [stegaClean(settings?.address?.street ?? ''), stegaClean(settings?.address?.city ?? '')].filter(Boolean).join(', ')
 const site = Astro.site ?? new URL(Astro.url.origin)
 const clinicImage = settings?.defaultShareImage?.asset
   ? urlFor(settings.defaultShareImage).width(1200).height(630).fit('crop').format('jpg').url()
@@ -62,6 +68,7 @@ const clinicImage = settings?.defaultShareImage?.asset
       description={description}
       image={image}
       seo={seo}
+      canonicalPath={canonicalPath}
       siteDescription={settings?.description}
       defaultImage={settings?.defaultShareImage}
       noindex={noindex}
@@ -71,13 +78,13 @@ const clinicImage = settings?.defaultShareImage?.asset
   <body class="flex min-h-dvh flex-col">
     <a href="#main" class="skip-link">Hopp til innholdet</a>
 
-    <SiteHeader siteName={siteName} phone={settings?.phone} showConditions={showConditions} />
+    <SiteHeader siteName={siteName} phone={settings?.phone} address={shortAddress} showConditions={showConditions} newsName={newsLabel} />
 
     <main id="main" tabindex="-1" class="site-main flex-1 focus:outline-none">
       <slot />
     </main>
 
-    <SiteFooter siteName={siteName} settings={settings} treatments={treatments} />
+    <SiteFooter siteName={siteName} settings={settings} treatments={treatments} newsName={newsLabel} />
     <BookingDialog practitioners={practitioners} courses={courses} />
     <DialogScript />
 

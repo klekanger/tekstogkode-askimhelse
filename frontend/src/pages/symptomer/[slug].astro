@@ -7,9 +7,9 @@ import PortableText from '../../components/PortableText.astro'
 import SanityImage from '../../components/SanityImage.astro'
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import {treatmentBooking} from '../../lib/booking'
-import {areaLabel, conditionsVisible} from '../../lib/conditions'
+import {areaLabel} from '../../lib/conditions'
 import {excerpt, inSentence} from '../../lib/format'
-import {formatPhone, telHref} from '../../lib/navigation'
+import {formatPhone, sectionVisible, telHref} from '../../lib/navigation'
 import {condition as conditionData} from '../../lib/structured-data'
 import {getDraftModeProps} from '../../sanity/lib/draft-mode'
 import {urlFor} from '../../sanity/lib/image'
@@ -24,7 +24,7 @@ const {data} = await loadQuery<CONDITION_QUERY_RESULT>({
 })
 const {page, condition} = data
 
-if (!condition || !conditionsVisible(page?.showInMenu, Astro.locals.preview)) {
+if (!condition || !sectionVisible(page?.showInMenu, Astro.locals.preview)) {
   return Astro.rewrite('/404')
 }
 
@@ -64,7 +64,7 @@ const structuredData = conditionData(
 
 <BaseLayout title={condition.name} description={condition.summary} image={condition.image} seo={condition.seo}>
   <JsonLd data={structuredData} />
-  <HiddenSectionNotice hidden={!page?.showInMenu} />
+  <HiddenSectionNotice hidden={!page?.showInMenu} section="conditions" />
 
   <!-- Intro -->
   <section class="bg-surface">

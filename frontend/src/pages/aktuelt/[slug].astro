@@ -1,0 +1,197 @@
+---
+import {stegaClean} from '@sanity/client/stega'
+import ArticleCard from '../../components/ArticleCard.astro'
+import ArticleTag from '../../components/ArticleTag.astro'
+import Breadcrumbs from '../../components/Breadcrumbs.astro'
+import HiddenSectionNotice from '../../components/HiddenSectionNotice.astro'
+import JsonLd from '../../components/JsonLd.astro'
+import PortableText from '../../components/PortableText.astro'
+import ArticleAuthor from '../../components/ArticleAuthor.astro'
+import SanityImage from '../../components/SanityImage.astro'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import {bookingSystemName} from '../../lib/booking'
+import {excerpt, firstName, inSentence} from '../../lib/format'
+import {
+  articleHref,
+  articleIsoDate,
+  formatArticleDate,
+  NEWS_PATH,
+  newsName,
+  readingMinutes,
+} from '../../lib/news'
+import {sectionVisible} from '../../lib/navigation'
+import {article as articleData} from '../../lib/structured-data'
+import {getDraftModeProps} from '../../sanity/lib/draft-mode'
+import {urlFor} from '../../sanity/lib/image'
+import {loadQuery} from '../../sanity/lib/load-query'
+import {ARTICLE_QUERY} from '../../sanity/lib/queries'
+import type {ARTICLE_QUERY_RESULT} from '../../sanity/sanity.types'
+
+const {data} = await loadQuery<ARTICLE_QUERY_RESULT>({
+  query: ARTICLE_QUERY,
+  params: {slug: Astro.params.slug ?? ''},
+  ...getDraftModeProps(Astro),
+})
+const {page, article} = data
+const preview = Astro.locals.preview
+
+// A future date is a scheduled article: visitors get it from that time, editors can check it in the preview now.
+const published = article ? new Date(article.publishedAt) <= new Date() : false
+if (!article || !sectionVisible(page?.showInMenu, preview) || (!published && !preview)) {
+  return Astro.rewrite('/404')
+}
+
+const name = newsName(stegaClean(page?.name))
+const minutes = readingMinutes(article.wordCount)
+
+// The author box only for a practitioner who is on the site.
+const author = article.author && article.author.visible !== false ? article.author : null
+const bookingUrl = stegaClean(author?.bookingUrl ?? '')
+
+// «Les mer om …»: only to pages visitors can open.
+const readMore = (() => {
+  const target = article.readMore
+  if (!target?.slug || target.visible === false) return null
+  if (target._type === 'condition') return data.showConditions ? {href: `/symptomer/${target.slug}`, eyebrow: 'Les mer om symptomet'} : null
+  if (target._type === 'treatment') return {href: `/behandlinger/${target.slug}`, eyebrow: 'Les mer om behandlingen'}
+  return {href: `/kurs#${target.slug}`, eyebrow: 'Les mer om kurset'}
+})()
+
+// «Les også»: the editor's picks, or else the newest.
+const related = (article.related?.length ? article.related : data.latest).slice(0, 3)
+
+const site = Astro.site ?? new URL(Astro.url.origin)
+const structuredData = articleData(
+  {
+    kind: stegaClean(article.kind),
+    title: article.title,
+    description: article.excerpt,
+    url: new URL(articleHref(article.slug), site),
+    image: article.image?.asset ? urlFor(article.image).width(1200).height(630).fit('crop').format('jpg').url() : undefined,
+    datePublished: article.publishedAt,
+    dateModified: article._updatedAt,
+    author: author ? {name: author.name, url: new URL(`/om-oss${author.slug ? `#${author.slug}` : ''}`, site)} : null,
+  },
+  site,
+)
+---
+
+<BaseLayout title={article.title} description={article.excerpt} image={article.image} seo={article.seo}>
+  <JsonLd data={structuredData} />
+  <HiddenSectionNotice hidden={!page?.showInMenu} section="news" name={name} />
+  {
+    !published && (
+      <div class="bg-clay-light text-clay" role="note">
+        <p class="container-page py-3 text-[0.9375rem]">
+          <strong>Ikke publisert ennå.</strong> Besøkende ser artikkelen fra {formatArticleDate(article.publishedAt)}.
+        </p>
+      </div>
+    )
+  }
+
+  <article>
+    <header class="mx-auto max-w-[47.5rem] px-4 pt-8 pb-8 md:px-8 lg:pt-12">
+      <Breadcrumbs items={[{label: 'Forside', href: '/'}, {label: name, href: NEWS_PATH}, {label: article.title}]} />
+      <ArticleTag kind={article.kind} />
+      <h1 class="mt-4 mb-4 text-[clamp(2.125rem,1.5rem+2.6vw,3.25rem)] leading-[1.08]">{article.title}</h1>
+      <p class="mb-7 text-[clamp(1.125rem,1rem+0.5vw,1.375rem)] leading-normal text-ink-soft">{article.excerpt}</p>
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3.5 border-y border-border py-4">
+        {
+          author && <ArticleAuthor author={author} size="lg" />
+        }
+        <p class="text-[0.9375rem] text-muted">
+          <time datetime={articleIsoDate(article.publishedAt)}>{formatArticleDate(article.publishedAt)}</time> · {minutes} min lesetid
+        </p>
+      </div>
+    </header>
+
+    {
+      article.image?.asset && (
+        <figure class="mx-auto max-w-[67.5rem] px-4 md:px-8">
+          <SanityImage
+            image={article.image}
+            widths={[640, 960, 1280, 1600, 2048]}
+            sizes="(min-width: 67.5rem) 63.5rem, calc(100vw - 2rem)"
+            aspect={2}
+            priority
+            class="aspect-2/1 w-full rounded-card bg-surface object-cover"
+          />
+          {article.imageCaption && <figcaption class="mt-2.5 text-sm text-muted">{article.imageCaption}</figcaption>}
+        </figure>
+      )
+    }
+
+    <div class="mx-auto max-w-[47.5rem] px-4 pt-8 pb-6 md:px-8">
+      <PortableText value={article.body} class="max-w-none text-lg leading-[1.7]" />
+      {
+        readMore && (
+          <a href={readMore.href} class="group mt-9 flex items-center justify-between gap-4 rounded-[1.25rem] bg-surface px-6 py-5 no-underline sm:px-7">
+            <span>
+              <span class="block text-sm font-semibold text-muted">{readMore.eyebrow}</span>
+              <span class="block font-heading text-[1.375rem] leading-snug font-bold text-moss group-hover:underline">{article.readMore?.name}</span>
+            </span>
+            <span class="text-2xl text-moss" aria-hidden="true">→</span>
+          </a>
+        )
+      }
+    </div>
+  </article>
+
+  {
+    author && (
+      <section class="mx-auto max-w-[47.5rem] px-4 pt-4 pb-16 md:px-8" aria-labelledby="author-heading">
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-5 rounded-card border border-border p-7">
+          {author.image?.asset && (
+            <SanityImage
+              image={{...author.image, alt: '', decorative: true}}
+              widths={[96, 192]}
+              sizes="96px"
+              aspect={1}
+              class="size-24 flex-none rounded-[1.25rem] bg-surface object-cover"
+            />
+          )}
+          <div class="min-w-0 flex-[1_1_18rem]">
+            <p class="text-sm font-semibold text-muted">Om forfatteren</p>
+            <h2 id="author-heading" class="mb-1.5 text-[1.375rem] font-bold">
+              {author.name}
+              {author.role && `, ${inSentence(author.role)}`}
+            </h2>
+            {author.shortBio && <p class="text-base text-ink-soft">{excerpt(author.shortBio, 300)}</p>}
+            {author.slug && (
+              <a href={`/om-oss#${author.slug}`} class="mt-1 inline-flex min-h-11 items-center text-[0.9375rem] font-semibold">
+                Mer om {firstName(author.name)}
+              </a>
+            )}
+          </div>
+          {bookingUrl && (
+            <a href={bookingUrl} target="_blank" rel="noopener" class="btn btn-primary btn-lg">
+              Bestill time hos {firstName(author.name)}
+              <span class="sr-only">({bookingSystemName(bookingUrl)}, åpnes i ny fane)</span>
+            </a>
+          )}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    related.length > 0 && (
+      <section class:list={['bg-surface', !author && 'mt-10']} aria-labelledby="related-heading">
+        <div class="container-page py-16 lg:pb-20">
+          <div class="mb-7 flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="related-heading">Les også</h2>
+            <a href={NEWS_PATH} class="arrow-link">
+              Alt fra {name} <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-6">
+            {related.map((a) => (
+              <ArticleCard article={a} headingLevel={3} />
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>
+

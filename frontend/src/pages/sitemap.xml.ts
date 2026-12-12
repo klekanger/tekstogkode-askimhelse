@@ -1,4 +1,5 @@
 import type {APIRoute} from 'astro'
+import {articleHref, NEWS_PATH} from '../lib/news'
 import {loadQuery} from '../sanity/lib/load-query'
 import {SITEMAP_QUERY} from '../sanity/lib/queries'
 import type {SITEMAP_QUERY_RESULT} from '../sanity/sanity.types'
@@ -37,6 +38,13 @@ export const GET: APIRoute = async ({site, url}) => {
       ? [
           {path: '/symptomer', lastmod: latest([data.conditionsPage._updatedAt, ...data.conditions.map((c) => c._updatedAt)])},
           ...data.conditions.map((c) => ({path: `/symptomer/${c.slug}`, lastmod: c._updatedAt})),
+        ]
+      : []),
+    // So is Aktuelt (src/lib/news.ts). Only page 1 of the list: the rest is reached from there.
+    ...(data.newsPage?.showInMenu
+      ? [
+          {path: NEWS_PATH, lastmod: latest([data.newsPage._updatedAt, ...data.articles.map((a) => a._updatedAt)])},
+          ...data.articles.map((a) => ({path: articleHref(a.slug), lastmod: a._updatedAt})),
         ]
       : []),
     ...data.pages.filter((p) => p.slug !== 'personvern' && !REDIRECTED.has(p.slug)).map((p) => ({path: `/${p.slug}`, lastmod: p._updatedAt})),

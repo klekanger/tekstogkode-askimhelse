@@ -72,6 +72,20 @@ export type Slug = {
   source?: string;
 };
 
+export type EmployeeReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "employee";
+};
+
+export type ConditionReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "condition";
+};
+
 export type TreatmentReference = {
   _ref: string;
   _type: "reference";
@@ -86,11 +100,92 @@ export type CourseReference = {
   [internalGroqTypeReferenceTo]?: "course";
 };
 
-export type ConditionReference = {
+export type ArticleReference = {
   _ref: string;
   _type: "reference";
   _weak?: boolean;
-  [internalGroqTypeReferenceTo]?: "condition";
+  [internalGroqTypeReferenceTo]?: "article";
+};
+
+export type Article = {
+  _id: string;
+  _type: "article";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  title: string;
+  slug: Slug;
+  kind: "nyhet" | "fagartikkel";
+  publishedAt: string;
+  excerpt: string;
+  image?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    alt?: string;
+    decorative?: boolean;
+    _type: "image";
+  };
+  imageCaption?: string;
+  author?: EmployeeReference;
+  body?: ArticleBody;
+  readMore?: ConditionReference | TreatmentReference | CourseReference;
+  related?: Array<
+    {
+      _key: string;
+    } & ArticleReference
+  >;
+  visible?: boolean;
+  seo?: Seo;
+};
+
+export type ArticleBody = Array<
+  | {
+      children?: Array<{
+        marks?: Array<string>;
+        text?: string;
+        _type: "span";
+        _key: string;
+      }>;
+      style?: "normal" | "h2" | "h3" | "blockquote";
+      listItem?: "bullet" | "number";
+      markDefs?: Array<{
+        href: string;
+        _type: "link";
+        _key: string;
+      }>;
+      level?: number;
+      _type: "block";
+      _key: string;
+    }
+  | {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      alt?: string;
+      decorative?: boolean;
+      caption?: string;
+      _type: "image";
+      _key: string;
+    }
+>;
+
+export type SanityImageCrop = {
+  _type: "sanity.imageCrop";
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+};
+
+export type SanityImageHotspot = {
+  _type: "sanity.imageHotspot";
+  x: number;
+  y: number;
+  height: number;
+  width: number;
 };
 
 export type Condition = {
@@ -137,13 +232,6 @@ export type Condition = {
   visible?: boolean;
   sortOrder?: number;
   seo?: Seo;
-};
-
-export type EmployeeReference = {
-  _ref: string;
-  _type: "reference";
-  _weak?: boolean;
-  [internalGroqTypeReferenceTo]?: "employee";
 };
 
 export type Course = {
@@ -199,22 +287,6 @@ export type Employee = {
   bookingUrl?: string;
   visible?: boolean;
   sortOrder?: number;
-};
-
-export type SanityImageCrop = {
-  _type: "sanity.imageCrop";
-  top: number;
-  bottom: number;
-  left: number;
-  right: number;
-};
-
-export type SanityImageHotspot = {
-  _type: "sanity.imageHotspot";
-  x: number;
-  y: number;
-  height: number;
-  width: number;
 };
 
 export type ContactPage = {
@@ -290,6 +362,19 @@ export type Treatment = {
   >;
   visible?: boolean;
   sortOrder?: number;
+  seo?: Seo;
+};
+
+export type NewsPage = {
+  _id: string;
+  _type: "newsPage";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  showInMenu?: boolean;
+  name: string;
+  intro?: string;
+  frontPageIntro?: string;
   seo?: Seo;
 };
 
@@ -369,7 +454,7 @@ export type HomePage = {
   _updatedAt: string;
   _rev: string;
   sections?: Array<{
-    section: "treatments" | "highlight" | "team" | "courses";
+    section: "treatments" | "highlight" | "team" | "courses" | "news";
     _type: "homeSection";
     _key: string;
   }>;
@@ -621,18 +706,22 @@ export type AllSanitySchemaTypes =
   | Seo
   | BlockContent
   | Slug
+  | EmployeeReference
+  | ConditionReference
   | TreatmentReference
   | CourseReference
-  | ConditionReference
-  | Condition
-  | EmployeeReference
-  | Course
-  | Employee
+  | ArticleReference
+  | Article
+  | ArticleBody
   | SanityImageCrop
   | SanityImageHotspot
+  | Condition
+  | Course
+  | Employee
   | ContactPage
   | PriceList
   | Treatment
+  | NewsPage
   | ConditionsPage
   | TreatmentsPage
   | AboutPage
@@ -655,7 +744,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../frontend/src/sanity/lib/queries.ts
 // Variable: LAYOUT_QUERY
-// Query: {  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {    title,    description,    phone,    email,    address,    facebookUrl,    instagramUrl,    mapsUrl,    geo,    openingHours[] {_key, days, opens, closes},    paymentMethods,    defaultShareImage {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}  },  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {    _id, name, "slug": slug.current  },  "practitioners": *[_type == "employee" && visible != false && defined(bookingUrl)] | order(sortOrder asc) {    _id, name, role, professions, bookingUrl, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}  },  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {    _id, title, "slug": slug.current, sessions[] {_key, schedule, startDate, fullyBooked, "instructor": instructor->name}  },  "showConditions": *[_type == "conditionsPage" && _id == "conditionsPage"][0].showInMenu == true}
+// Query: {  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {    title,    description,    phone,    email,    address,    facebookUrl,    instagramUrl,    mapsUrl,    geo,    openingHours[] {_key, days, opens, closes},    paymentMethods,    defaultShareImage {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}  },  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {    _id, name, "slug": slug.current  },  "practitioners": *[_type == "employee" && visible != false && defined(bookingUrl)] | order(sortOrder asc) {    _id, name, role, professions, bookingUrl, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}  },  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {    _id, title, "slug": slug.current, sessions[] {_key, schedule, startDate, fullyBooked, "instructor": instructor->name}  },  "showConditions": *[_type == "conditionsPage" && _id == "conditionsPage"][0].showInMenu == true,  "news": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, name}}
 export type LAYOUT_QUERY_RESULT = {
   settings: {
     title: string;
@@ -734,11 +823,15 @@ export type LAYOUT_QUERY_RESULT = {
     }> | null;
   }>;
   showConditions: boolean | false;
+  news: {
+    showInMenu: boolean | null;
+    name: string;
+  } | null;
 };
 
 // Source: ../frontend/src/sanity/lib/queries.ts
 // Variable: HOME_QUERY
-// Query: {  "page": *[_type == "homePage" && _id == "homePage"][0] {    hero {eyebrow, heading, text, points, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}},    highlight {heading, text, note, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}},    "sections": sections[].section,    coursesIntro,    closingText,      seo {title, description, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}}  },  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {      _id, name, "slug": slug.current, summary, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}},  "excerpt": pt::text(body[style == "normal"][0...2]),  "practitionerCount": count(practitioners[@->visible != false])  },  "about": *[_type == "aboutPage" && _id == "aboutPage"][0] {heading},  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {    _id, name, "slug": slug.current, role, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}  },  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {    _id, title, "slug": slug.current, duration, price, signupUrl,    "summary": coalesce(summary, pt::text(body[style == "normal"][0])),    sessions[] {_key, schedule, startDate, startNote, fullyBooked, "instructor": instructor->name}  },  "contact": *[_type == "siteSettings" && _id == "siteSettings"][0] {    phone, email, address, mapsUrl, mapImage {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}, mapCredit, openingHours[] {_key, days, opens, closes}  }}
+// Query: {  "page": *[_type == "homePage" && _id == "homePage"][0] {    hero {eyebrow, heading, text, points, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}},    highlight {heading, text, note, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}},    "sections": sections[].section,    coursesIntro,    closingText,      seo {title, description, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}}  },  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {      _id, name, "slug": slug.current, summary, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}},  "excerpt": pt::text(body[style == "normal"][0...2]),  "practitionerCount": count(practitioners[@->visible != false])  },  "about": *[_type == "aboutPage" && _id == "aboutPage"][0] {heading},  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {    _id, name, "slug": slug.current, role, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}  },  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {    _id, title, "slug": slug.current, duration, price, signupUrl,    "summary": coalesce(summary, pt::text(body[style == "normal"][0])),    sessions[] {_key, schedule, startDate, startNote, fullyBooked, "instructor": instructor->name}  },  "contact": *[_type == "siteSettings" && _id == "siteSettings"][0] {    phone, email, address, mapsUrl, mapImage {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}, mapCredit, openingHours[] {_key, days, opens, closes}  },  "news": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, name, frontPageIntro},  "articles": *[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now] | order(publishedAt desc) [0...4] {      title, "slug": slug.current, kind, publishedAt, excerpt, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}},  "author": author->{name, role, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}},  "wordCount": length(string::split(pt::text(body), " "))  }}
 export type HOME_QUERY_RESULT = {
   page: {
     hero: {
@@ -784,7 +877,9 @@ export type HOME_QUERY_RESULT = {
         _type: "image";
       } | null;
     } | null;
-    sections: Array<"courses" | "highlight" | "team" | "treatments"> | null;
+    sections: Array<
+      "courses" | "highlight" | "news" | "team" | "treatments"
+    > | null;
     coursesIntro: string | null;
     closingText: string | null;
     seo: {
@@ -905,6 +1000,55 @@ export type HOME_QUERY_RESULT = {
       closes: string;
     }> | null;
   } | null;
+  news: {
+    showInMenu: boolean | null;
+    name: string;
+    frontPageIntro: string | null;
+  } | null;
+  articles: Array<{
+    title: string;
+    slug: string;
+    kind: "fagartikkel" | "nyhet";
+    publishedAt: string;
+    excerpt: string;
+    image: {
+      asset: {
+        _id: string;
+        url: string;
+        metadata: {
+          lqip: string | null;
+          dimensions: SanityImageDimensions | null;
+        } | null;
+      } | null;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      alt?: string;
+      decorative?: boolean;
+      _type: "image";
+    } | null;
+    author: {
+      name: string;
+      role: string | null;
+      image: {
+        asset: {
+          _id: string;
+          url: string;
+          metadata: {
+            lqip: string | null;
+            dimensions: SanityImageDimensions | null;
+          } | null;
+        } | null;
+        media?: unknown;
+        hotspot?: SanityImageHotspot;
+        crop?: SanityImageCrop;
+        alt?: string;
+        decorative?: boolean;
+        _type: "image";
+      } | null;
+    } | null;
+    wordCount: number;
+  }>;
 };
 
 // Source: ../frontend/src/sanity/lib/queries.ts
@@ -1291,6 +1435,309 @@ export type CONDITION_QUERY_RESULT = {
 };
 
 // Source: ../frontend/src/sanity/lib/queries.ts
+// Variable: NEWS_QUERY
+// Query: {  "page": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, name, intro,   seo {title, description, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}}},  "articles": *[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now && ($kind == null || kind == $kind)] | order(publishedAt desc) [$start...$end] {      title, "slug": slug.current, kind, publishedAt, excerpt, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}},  "author": author->{name, role, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}},  "wordCount": length(string::split(pt::text(body), " "))  },  "counts": {    "nyhet": count(*[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now && kind == "nyhet"]),    "fagartikkel": count(*[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now && kind == "fagartikkel"])  }}
+export type NEWS_QUERY_RESULT = {
+  page: {
+    showInMenu: boolean | null;
+    name: string;
+    intro: string | null;
+    seo: {
+      title: string | null;
+      description: string | null;
+      image: {
+        asset: {
+          _id: string;
+          url: string;
+          metadata: {
+            lqip: string | null;
+            dimensions: SanityImageDimensions | null;
+          } | null;
+        } | null;
+        media?: unknown;
+        hotspot?: SanityImageHotspot;
+        crop?: SanityImageCrop;
+        _type: "image";
+      } | null;
+    } | null;
+  } | null;
+  articles: Array<{
+    title: string;
+    slug: string;
+    kind: "fagartikkel" | "nyhet";
+    publishedAt: string;
+    excerpt: string;
+    image: {
+      asset: {
+        _id: string;
+        url: string;
+        metadata: {
+          lqip: string | null;
+          dimensions: SanityImageDimensions | null;
+        } | null;
+      } | null;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      alt?: string;
+      decorative?: boolean;
+      _type: "image";
+    } | null;
+    author: {
+      name: string;
+      role: string | null;
+      image: {
+        asset: {
+          _id: string;
+          url: string;
+          metadata: {
+            lqip: string | null;
+            dimensions: SanityImageDimensions | null;
+          } | null;
+        } | null;
+        media?: unknown;
+        hotspot?: SanityImageHotspot;
+        crop?: SanityImageCrop;
+        alt?: string;
+        decorative?: boolean;
+        _type: "image";
+      } | null;
+    } | null;
+    wordCount: number;
+  }>;
+  counts: {
+    nyhet: number;
+    fagartikkel: number;
+  };
+};
+
+// Source: ../frontend/src/sanity/lib/queries.ts
+// Variable: ARTICLE_QUERY
+// Query: {  "page": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, name},  "showConditions": *[_type == "conditionsPage" && _id == "conditionsPage"][0].showInMenu == true,  "article": *[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && slug.current == $slug][0] {    _id, _updatedAt, title, "slug": slug.current, kind, publishedAt, excerpt, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}, imageCaption,    body[] {..., _type == "image" => {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}},    "wordCount": length(string::split(pt::text(body), " ")),    "author": author->{name, "slug": slug.current, role, shortBio, bookingUrl, visible, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}},    "readMore": readMore->{_type, visible, "name": coalesce(name, title), "slug": slug.current},    "related": related[]->[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now]{  title, "slug": slug.current, kind, publishedAt, excerpt, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}},  "author": author->{name, role, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}},  "wordCount": length(string::split(pt::text(body), " "))},      seo {title, description, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}}  },  "latest": *[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now && slug.current != $slug] | order(publishedAt desc) [0...3] {      title, "slug": slug.current, kind, publishedAt, excerpt, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}},  "author": author->{name, role, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}},  "wordCount": length(string::split(pt::text(body), " "))  }}
+export type ARTICLE_QUERY_RESULT = {
+  page: {
+    showInMenu: boolean | null;
+    name: string;
+  } | null;
+  showConditions: boolean | false;
+  article: {
+    _id: string;
+    _updatedAt: string;
+    title: string;
+    slug: string;
+    kind: "fagartikkel" | "nyhet";
+    publishedAt: string;
+    excerpt: string;
+    image: {
+      asset: {
+        _id: string;
+        url: string;
+        metadata: {
+          lqip: string | null;
+          dimensions: SanityImageDimensions | null;
+        } | null;
+      } | null;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      alt?: string;
+      decorative?: boolean;
+      _type: "image";
+    } | null;
+    imageCaption: string | null;
+    body: Array<
+      | {
+          children?: Array<{
+            marks?: Array<string>;
+            text?: string;
+            _type: "span";
+            _key: string;
+          }>;
+          style?: "blockquote" | "h2" | "h3" | "normal";
+          listItem?: "bullet" | "number";
+          markDefs?: Array<{
+            href: string;
+            _type: "link";
+            _key: string;
+          }>;
+          level?: number;
+          _type: "block";
+          _key: string;
+        }
+      | {
+          asset: {
+            _id: string;
+            url: string;
+            metadata: {
+              lqip: string | null;
+              dimensions: SanityImageDimensions | null;
+            } | null;
+          } | null;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          alt?: string;
+          decorative?: boolean;
+          caption?: string;
+          _type: "image";
+          _key: string;
+        }
+    > | null;
+    wordCount: number;
+    author: {
+      name: string;
+      slug: string;
+      role: string | null;
+      shortBio: string | null;
+      bookingUrl: string | null;
+      visible: boolean | null;
+      image: {
+        asset: {
+          _id: string;
+          url: string;
+          metadata: {
+            lqip: string | null;
+            dimensions: SanityImageDimensions | null;
+          } | null;
+        } | null;
+        media?: unknown;
+        hotspot?: SanityImageHotspot;
+        crop?: SanityImageCrop;
+        alt?: string;
+        decorative?: boolean;
+        _type: "image";
+      } | null;
+    } | null;
+    readMore:
+      | {
+          _type: "condition";
+          visible: boolean | null;
+          name: string;
+          slug: string;
+        }
+      | {
+          _type: "course";
+          visible: boolean | null;
+          name: string;
+          slug: string;
+        }
+      | {
+          _type: "treatment";
+          visible: boolean | null;
+          name: string;
+          slug: string;
+        }
+      | null;
+    related: Array<{
+      title: string;
+      slug: string;
+      kind: "fagartikkel" | "nyhet";
+      publishedAt: string;
+      excerpt: string;
+      image: {
+        asset: {
+          _id: string;
+          url: string;
+          metadata: {
+            lqip: string | null;
+            dimensions: SanityImageDimensions | null;
+          } | null;
+        } | null;
+        media?: unknown;
+        hotspot?: SanityImageHotspot;
+        crop?: SanityImageCrop;
+        alt?: string;
+        decorative?: boolean;
+        _type: "image";
+      } | null;
+      author: {
+        name: string;
+        role: string | null;
+        image: {
+          asset: {
+            _id: string;
+            url: string;
+            metadata: {
+              lqip: string | null;
+              dimensions: SanityImageDimensions | null;
+            } | null;
+          } | null;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          alt?: string;
+          decorative?: boolean;
+          _type: "image";
+        } | null;
+      } | null;
+      wordCount: number;
+    }> | null;
+    seo: {
+      title: string | null;
+      description: string | null;
+      image: {
+        asset: {
+          _id: string;
+          url: string;
+          metadata: {
+            lqip: string | null;
+            dimensions: SanityImageDimensions | null;
+          } | null;
+        } | null;
+        media?: unknown;
+        hotspot?: SanityImageHotspot;
+        crop?: SanityImageCrop;
+        _type: "image";
+      } | null;
+    } | null;
+  } | null;
+  latest: Array<{
+    title: string;
+    slug: string;
+    kind: "fagartikkel" | "nyhet";
+    publishedAt: string;
+    excerpt: string;
+    image: {
+      asset: {
+        _id: string;
+        url: string;
+        metadata: {
+          lqip: string | null;
+          dimensions: SanityImageDimensions | null;
+        } | null;
+      } | null;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      alt?: string;
+      decorative?: boolean;
+      _type: "image";
+    } | null;
+    author: {
+      name: string;
+      role: string | null;
+      image: {
+        asset: {
+          _id: string;
+          url: string;
+          metadata: {
+            lqip: string | null;
+            dimensions: SanityImageDimensions | null;
+          } | null;
+        } | null;
+        media?: unknown;
+        hotspot?: SanityImageHotspot;
+        crop?: SanityImageCrop;
+        alt?: string;
+        decorative?: boolean;
+        _type: "image";
+      } | null;
+    } | null;
+    wordCount: number;
+  }>;
+};
+
+// Source: ../frontend/src/sanity/lib/queries.ts
 // Variable: PRICES_QUERY
 // Query: {  "page": *[_type == "priceList" && _id == "priceList"][0] {    heading, intro, points, footnote,    groups[] {      _key, title, subtitle,      items[] {_key, label, price, note},      treatment->{        name, "slug": slug.current, profession,        "practitioners": practitioners[@->visible != false]->{name, professions}      }    },      seo {title, description, image {  ...,  asset->{_id, url, metadata {lqip, dimensions}}}}  },  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {    phone, email, cancellationPolicy, paymentMethods  }}
 export type PRICES_QUERY_RESULT = {
@@ -1552,7 +1999,7 @@ export type PRIVACY_QUERY_RESULT = {
 
 // Source: ../frontend/src/sanity/lib/queries.ts
 // Variable: SITEMAP_QUERY
-// Query: {  "singletons": *[_id in ["homePage", "treatmentsPage", "priceList", "aboutPage", "contactPage"]] {_id, _updatedAt},  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt},  "courses": *[_type == "course" && visible != false] {_updatedAt},  "pages": *[_type == "page" && defined(slug.current)] {"slug": slug.current, _updatedAt},  "conditionsPage": *[_type == "conditionsPage" && _id == "conditionsPage"][0] {showInMenu, _updatedAt},  "conditions": *[_type == "condition" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt}}
+// Query: {  "singletons": *[_id in ["homePage", "treatmentsPage", "priceList", "aboutPage", "contactPage"]] {_id, _updatedAt},  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt},  "courses": *[_type == "course" && visible != false] {_updatedAt},  "pages": *[_type == "page" && defined(slug.current)] {"slug": slug.current, _updatedAt},  "conditionsPage": *[_type == "conditionsPage" && _id == "conditionsPage"][0] {showInMenu, _updatedAt},  "conditions": *[_type == "condition" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt},  "newsPage": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, _updatedAt},  "articles": *[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now] {"slug": slug.current, _updatedAt}}
 export type SITEMAP_QUERY_RESULT = {
   singletons: Array<{
     _id: string;
@@ -1577,25 +2024,35 @@ export type SITEMAP_QUERY_RESULT = {
     slug: string;
     _updatedAt: string;
   }>;
+  newsPage: {
+    showInMenu: boolean | null;
+    _updatedAt: string;
+  } | null;
+  articles: Array<{
+    slug: string;
+    _updatedAt: string;
+  }>;
 };
 
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    title,\n    description,\n    phone,\n    email,\n    address,\n    facebookUrl,\n    instagramUrl,\n    mapsUrl,\n    geo,\n    openingHours[] {_key, days, opens, closes},\n    paymentMethods,\n    defaultShareImage {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {\n    _id, name, "slug": slug.current\n  },\n  "practitioners": *[_type == "employee" && visible != false && defined(bookingUrl)] | order(sortOrder asc) {\n    _id, name, role, professions, bookingUrl, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {\n    _id, title, "slug": slug.current, sessions[] {_key, schedule, startDate, fullyBooked, "instructor": instructor->name}\n  },\n  "showConditions": *[_type == "conditionsPage" && _id == "conditionsPage"][0].showInMenu == true\n}': LAYOUT_QUERY_RESULT;
-    '{\n  "page": *[_type == "homePage" && _id == "homePage"][0] {\n    hero {eyebrow, heading, text, points, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n    highlight {heading, text, note, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n    "sections": sections[].section,\n    coursesIntro,\n    closingText,\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {\n    \n  _id, name, "slug": slug.current, summary, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n},\n  "excerpt": pt::text(body[style == "normal"][0...2]),\n  "practitionerCount": count(practitioners[@->visible != false])\n\n  },\n  "about": *[_type == "aboutPage" && _id == "aboutPage"][0] {heading},\n  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, role, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {\n    _id, title, "slug": slug.current, duration, price, signupUrl,\n    "summary": coalesce(summary, pt::text(body[style == "normal"][0])),\n    sessions[] {_key, schedule, startDate, startNote, fullyBooked, "instructor": instructor->name}\n  },\n  "contact": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    phone, email, address, mapsUrl, mapImage {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}, mapCredit, openingHours[] {_key, days, opens, closes}\n  }\n}': HOME_QUERY_RESULT;
+    '{\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    title,\n    description,\n    phone,\n    email,\n    address,\n    facebookUrl,\n    instagramUrl,\n    mapsUrl,\n    geo,\n    openingHours[] {_key, days, opens, closes},\n    paymentMethods,\n    defaultShareImage {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {\n    _id, name, "slug": slug.current\n  },\n  "practitioners": *[_type == "employee" && visible != false && defined(bookingUrl)] | order(sortOrder asc) {\n    _id, name, role, professions, bookingUrl, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {\n    _id, title, "slug": slug.current, sessions[] {_key, schedule, startDate, fullyBooked, "instructor": instructor->name}\n  },\n  "showConditions": *[_type == "conditionsPage" && _id == "conditionsPage"][0].showInMenu == true,\n  "news": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, name}\n}': LAYOUT_QUERY_RESULT;
+    '{\n  "page": *[_type == "homePage" && _id == "homePage"][0] {\n    hero {eyebrow, heading, text, points, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n    highlight {heading, text, note, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n    "sections": sections[].section,\n    coursesIntro,\n    closingText,\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {\n    \n  _id, name, "slug": slug.current, summary, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n},\n  "excerpt": pt::text(body[style == "normal"][0...2]),\n  "practitionerCount": count(practitioners[@->visible != false])\n\n  },\n  "about": *[_type == "aboutPage" && _id == "aboutPage"][0] {heading},\n  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, role, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {\n    _id, title, "slug": slug.current, duration, price, signupUrl,\n    "summary": coalesce(summary, pt::text(body[style == "normal"][0])),\n    sessions[] {_key, schedule, startDate, startNote, fullyBooked, "instructor": instructor->name}\n  },\n  "contact": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    phone, email, address, mapsUrl, mapImage {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}, mapCredit, openingHours[] {_key, days, opens, closes}\n  },\n  "news": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, name, frontPageIntro},\n  "articles": *[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now] | order(publishedAt desc) [0...4] {\n    \n  title, "slug": slug.current, kind, publishedAt, excerpt, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n},\n  "author": author->{name, role, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n  "wordCount": length(string::split(pt::text(body), " "))\n\n  }\n}': HOME_QUERY_RESULT;
     '{\n  "page": *[_type == "aboutPage" && _id == "aboutPage"][0] {\n    heading, summary, body, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}, foundedYear, staffHeading,\n    principles[] {_key, title, text},\n    recruitment {heading, text, link {label, url}},\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "employees": *[_type == "employee" && visible != false] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, role, shortBio, bio, phone, email, bookingUrl, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n  },\n  "treatmentCount": count(*[_type == "treatment" && visible != false && defined(slug.current)])\n}': ABOUT_QUERY_RESULT;
     '{\n  "page": *[_type == "treatmentsPage" && _id == "treatmentsPage"][0] {\n    heading, introHeading, intro, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] | order(sortOrder asc) {\n    \n  _id, name, "slug": slug.current, summary, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n},\n  "excerpt": pt::text(body[style == "normal"][0...2]),\n  "practitionerCount": count(practitioners[@->visible != false])\n\n  }\n}': TREATMENTS_QUERY_RESULT;
     '{\n  "treatment": *[_type == "treatment" && slug.current == $slug && visible != false][0] {\n    _id, name, "slug": slug.current, profession, summary, body, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n},\n    faq[] {_key, question, answer},\n    "practitioners": practitioners[@->visible != false]->{\n      _id, name, "slug": slug.current, role, professions, bookingUrl, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}\n    },\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "priceGroups": *[_type == "priceList" && _id == "priceList"][0].groups[treatment->slug.current == $slug] {\n    _key, title, subtitle, items[] {_key, label, price, note}\n  },\n  "others": *[_type == "treatment" && visible != false && defined(slug.current) && slug.current != $slug] | order(sortOrder asc) {\n    _id, name, "slug": slug.current\n  }\n}': TREATMENT_QUERY_RESULT;
     '{\n  "page": *[_type == "conditionsPage" && _id == "conditionsPage"][0] {\n    showInMenu, heading, intro, unsure {heading, text}, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "conditions": *[_type == "condition" && visible != false && defined(slug.current)] | order(sortOrder asc, name asc) {\n    _id, name, "slug": slug.current, area, summary,\n    "treatments": treatments[item->visible != false].item->{_id, "name": coalesce(name, title)}\n  },\n  "phone": *[_type == "siteSettings" && _id == "siteSettings"][0].phone\n}': CONDITIONS_QUERY_RESULT;
     '{\n  "page": *[_type == "conditionsPage" && _id == "conditionsPage"][0] {showInMenu, helpText},\n  "condition": *[_type == "condition" && slug.current == $slug && visible != false][0] {\n    _id, name, "slug": slug.current, area, summary, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}, body, selfCare, warningSigns,\n    helpHeading, treatmentsIntro,\n    "treatments": treatments[item->visible != false] {\n      _key, text,\n      "item": item->{\n        _type, _id, "name": coalesce(name, title), "slug": slug.current, summary, profession,\n        "excerpt": pt::text(body[style == "normal"][0]),\n        "practitioners": practitioners[@->visible != false]->{_id, professions}\n      }\n    },\n    "related": related[@->visible != false && defined(@->slug.current)]->{_id, name, "slug": slug.current},\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "phone": *[_type == "siteSettings" && _id == "siteSettings"][0].phone\n}': CONDITION_QUERY_RESULT;
+    '{\n  "page": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, name, intro, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n},\n  "articles": *[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now && ($kind == null || kind == $kind)] | order(publishedAt desc) [$start...$end] {\n    \n  title, "slug": slug.current, kind, publishedAt, excerpt, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n},\n  "author": author->{name, role, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n  "wordCount": length(string::split(pt::text(body), " "))\n\n  },\n  "counts": {\n    "nyhet": count(*[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now && kind == "nyhet"]),\n    "fagartikkel": count(*[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now && kind == "fagartikkel"])\n  }\n}': NEWS_QUERY_RESULT;
+    '{\n  "page": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, name},\n  "showConditions": *[_type == "conditionsPage" && _id == "conditionsPage"][0].showInMenu == true,\n  "article": *[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && slug.current == $slug][0] {\n    _id, _updatedAt, title, "slug": slug.current, kind, publishedAt, excerpt, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}, imageCaption,\n    body[] {..., _type == "image" => {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n    "wordCount": length(string::split(pt::text(body), " ")),\n    "author": author->{name, "slug": slug.current, role, shortBio, bookingUrl, visible, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n    "readMore": readMore->{_type, visible, "name": coalesce(name, title), "slug": slug.current},\n    "related": related[]->[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now]{\n  title, "slug": slug.current, kind, publishedAt, excerpt, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n},\n  "author": author->{name, role, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n  "wordCount": length(string::split(pt::text(body), " "))\n},\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "latest": *[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now && slug.current != $slug] | order(publishedAt desc) [0...3] {\n    \n  title, "slug": slug.current, kind, publishedAt, excerpt, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n},\n  "author": author->{name, role, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}},\n  "wordCount": length(string::split(pt::text(body), " "))\n\n  }\n}': ARTICLE_QUERY_RESULT;
     '{\n  "page": *[_type == "priceList" && _id == "priceList"][0] {\n    heading, intro, points, footnote,\n    groups[] {\n      _key, title, subtitle,\n      items[] {_key, label, price, note},\n      treatment->{\n        name, "slug": slug.current, profession,\n        "practitioners": practitioners[@->visible != false]->{name, professions}\n      }\n    },\n    \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    phone, email, cancellationPolicy, paymentMethods\n  }\n}': PRICES_QUERY_RESULT;
     '{\n  "intro": *[_type == "homePage" && _id == "homePage"][0].coursesIntro,\n  "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {\n    _id, title, "slug": slug.current, duration, price, body, signupUrl,\n    sessions[] {_key, schedule, startDate, startNote, fullyBooked, instructor->{_id, name, "slug": slug.current, phone, email}}\n  }\n}': COURSES_QUERY_RESULT;
     '{\n  "course": *[_type == "course" && _id == $id && visible != false][0] {\n    _id, title, "slug": slug.current, signupUrl,\n    "recipient": coalesce(signupEmail, *[_type == "siteSettings" && _id == "siteSettings"][0].email),\n    sessions[] {_key, schedule, startDate, startNote, fullyBooked, instructor->{name}}\n  },\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {title, phone, email, address}\n}': COURSE_SIGNUP_QUERY_RESULT;
     '{\n  "page": *[_type == "contactPage" && _id == "contactPage"][0] {\n    heading, intro, showMap, showStaffPhones, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  },\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    phone, email, address, mapsUrl, mapImage {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}, mapCredit, facebookUrl, instagramUrl,\n    openingHours[] {_key, days, opens, closes}\n  },\n  "employees": *[_type == "employee" && visible != false && (defined(phone) || defined(email))] | order(sortOrder asc) {\n    _id, name, "slug": slug.current, role, phone, email\n  }\n}': CONTACT_QUERY_RESULT;
     '\n  *[_type == "page" && slug.current == $slug][0] {\n    _id, title, body, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n\n  }\n': PAGE_QUERY_RESULT;
     '{\n  "page": *[_type == "page" && slug.current == "personvern"][0] {_id, title, body, \n  seo {title, description, image {\n  ...,\n  asset->{_id, url, metadata {lqip, dimensions}}\n}}\n},\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {title, phone, email, address},\n  "bookingUrls": *[_type == "employee" && visible != false && defined(bookingUrl)].bookingUrl\n}': PRIVACY_QUERY_RESULT;
-    '{\n  "singletons": *[_id in ["homePage", "treatmentsPage", "priceList", "aboutPage", "contactPage"]] {_id, _updatedAt},\n  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt},\n  "courses": *[_type == "course" && visible != false] {_updatedAt},\n  "pages": *[_type == "page" && defined(slug.current)] {"slug": slug.current, _updatedAt},\n  "conditionsPage": *[_type == "conditionsPage" && _id == "conditionsPage"][0] {showInMenu, _updatedAt},\n  "conditions": *[_type == "condition" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt}\n}': SITEMAP_QUERY_RESULT;
+    '{\n  "singletons": *[_id in ["homePage", "treatmentsPage", "priceList", "aboutPage", "contactPage"]] {_id, _updatedAt},\n  "treatments": *[_type == "treatment" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt},\n  "courses": *[_type == "course" && visible != false] {_updatedAt},\n  "pages": *[_type == "page" && defined(slug.current)] {"slug": slug.current, _updatedAt},\n  "conditionsPage": *[_type == "conditionsPage" && _id == "conditionsPage"][0] {showInMenu, _updatedAt},\n  "conditions": *[_type == "condition" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt},\n  "newsPage": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, _updatedAt},\n  "articles": *[_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"] && publishedAt <= $now] {"slug": slug.current, _updatedAt}\n}': SITEMAP_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

@@ -2,15 +2,18 @@
 import {stegaClean} from '@sanity/client/stega'
 import Logo from '../assets/logo.svg'
 import {formatPhone, telHref} from '../lib/navigation'
+import {NEWS_PATH} from '../lib/news'
 import type {LAYOUT_QUERY_RESULT} from '../sanity/sanity.types'
 
 interface Props {
   siteName: string
   settings: LAYOUT_QUERY_RESULT['settings']
   treatments: LAYOUT_QUERY_RESULT['treatments']
+  /** Aktuelt's name when it is switched on, else null. */
+  newsName?: string | null
 }
 
-const {siteName, settings, treatments} = Astro.props
+const {siteName, settings, treatments, newsName = null} = Astro.props
 const phone = stegaClean(settings?.phone ?? '')
 const email = stegaClean(settings?.email ?? '')
 const address = settings?.address
@@ -18,6 +21,7 @@ const city = stegaClean(address?.city ?? '') || 'Askim'
 
 const clinicLinks = [
   {label: 'Om oss', href: '/om-oss'},
+  ...(newsName ? [{label: newsName, href: NEWS_PATH}] : []),
   {label: 'Priser', href: '/priser'},
   {label: 'Kurs og trening', href: '/kurs'},
   {label: 'Personvern', href: '/personvern'},

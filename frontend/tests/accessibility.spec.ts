@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import {expect, test, type Page} from '@playwright/test'
-import {TEMPLATES} from './pages'
+import {CONTENT_TEMPLATES, firstPathUnder, TEMPLATES} from './pages'
 
 /** WCAG 2.2 AA (docs/standards.md → Accessibility). */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -17,6 +17,21 @@ for (const path of [...TEMPLATES, '/finnes-ikke']) {
     await expectNoViolations(page)
   })
 }
+
+for (const prefix of CONTENT_TEMPLATES) {
+  test(`a page under ${prefix} has no axe violations`, async ({page, request}) => {
+    const path = await firstPathUnder(request, prefix)
+    test.skip(!path, `No pages under ${prefix} in this dataset`)
+    await page.goto(path!)
+    await expectNoViolations(page)
+  })
+}
+
+test('/aktuelt has no axe violations', async ({page}) => {
+  const response = await page.goto('/aktuelt')
+  test.skip(response?.status() === 404, 'Aktuelt is switched off for this host')
+  await expectNoViolations(page)
+})
 
 test('the «Bestill time» dialog has no axe violations', async ({page}) => {
   await page.goto('/')

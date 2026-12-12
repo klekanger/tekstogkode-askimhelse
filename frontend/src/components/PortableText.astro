@@ -1,20 +1,25 @@
 ---
 import {PortableText as PortableTextRenderer} from '@portabletext/astro'
 import type {PortableTextBlock} from '@portabletext/types'
-import type {BlockContent} from '../sanity/sanity.types'
+import type {ARTICLE_QUERY_RESULT, BlockContent} from '../sanity/sanity.types'
+import PortableImage from './PortableImage.astro'
+
+/** An article's text (`articleBody`), which may also hold images and quotes. */
+export type ArticleBodyValue = NonNullable<ARTICLE_QUERY_RESULT['article']>['body']
 
 interface Props {
-  value: BlockContent | null | undefined
+  value: BlockContent | ArticleBodyValue | null | undefined
   class?: string
 }
 
 const {value, class: className} = Astro.props
+const components = {type: {image: PortableImage}}
 ---
 
 {
   value && (
     <div class:list={['prose', className]}>
-      <PortableTextRenderer value={value as PortableTextBlock[]} />
+      <PortableTextRenderer value={value as PortableTextBlock[]} components={components} />
     </div>
   )
 }

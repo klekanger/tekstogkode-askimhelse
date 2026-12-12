@@ -1,0 +1,20 @@
+---
+/** An image inside an article's text, with its caption. */
+import type {ArticleBodyValue} from './PortableText.astro'
+import SanityImage from './SanityImage.astro'
+
+interface Props {
+  node: Extract<NonNullable<ArticleBodyValue>[number], {_type: 'image'}>
+}
+
+const {node} = Astro.props
+---
+
+{
+  node.asset && (
+    <figure class="pt-figure">
+      <SanityImage image={node} widths={[480, 720, 1000, 1344]} sizes="(min-width: 48rem) 42rem, calc(100vw - 2rem)" class="w-full rounded-[1.25rem] bg-surface" />
+      {node.caption && <figcaption>{node.caption}</figcaption>}
+    </figure>
+  )
+}
