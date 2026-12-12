@@ -1,18 +1,31 @@
 ---
-/** Shown to editors on the preview host when Symptomer is still switched off, so they know visitors can't see the page yet. */
-interface Props {
-  hidden: boolean
+/**
+ * Shown to editors on the preview host when a section is still switched off, so they know visitors can't see the
+ * page yet. The labels match the switch and singleton in studio/schemaTypes/singletons.ts.
+ */
+const SECTIONS = {
+  conditions: {name: 'Symptomer', setting: 'Vis Symptomer på nettsiden', place: 'Symptomer – side og visning'},
+  news: {name: 'Aktuelt', setting: 'Vis Aktuelt på nettsiden', place: 'Aktuelt – side og visning'},
 }
 
-const show = Astro.props.hidden && Astro.locals.preview
+interface Props {
+  hidden: boolean
+  section: keyof typeof SECTIONS
+  /** The name editors gave the section, if it can be renamed (Aktuelt). */
+  name?: string
+}
+
+const {hidden, section, name} = Astro.props
+const {setting, place, ...defaults} = SECTIONS[section]
+const show = hidden && Astro.locals.preview
 ---
 
 {
   show && (
     <div class="bg-moss text-white" role="note">
       <p class="container-page py-3 text-[0.9375rem]">
-        <strong>Skjult for besøkende.</strong> Symptomer vises bare i forhåndsvisningen til «Vis Symptomer på nettsiden» er slått på under
-        «Symptomer – side og visning» i Studio.
+        <strong>Skjult for besøkende.</strong> {name ?? defaults.name} vises bare i forhåndsvisningen til «{setting}» er slått på under «{place}» i
+        Studio.
       </p>
     </div>
   )

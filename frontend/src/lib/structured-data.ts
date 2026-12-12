@@ -215,3 +215,32 @@ export function course(c: CourseData, site: URL): Json {
     ),
   })
 }
+
+export interface ArticleData {
+  kind: string
+  title: string
+  description?: string | null
+  url: URL
+  image?: string
+  datePublished: string
+  dateModified?: string | null
+  author?: {name: string; url: URL} | null
+}
+
+/** A news item (`NewsArticle`) or an article by a practitioner (`Article`). Without an author, the clinic wrote it. */
+export function article(a: ArticleData, site: URL): Json {
+  return compact({
+    '@context': SCHEMA,
+    '@type': a.kind === 'fagartikkel' ? 'Article' : 'NewsArticle',
+    headline: a.title,
+    description: a.description,
+    url: a.url.href,
+    mainEntityOfPage: a.url.href,
+    image: a.image,
+    datePublished: a.datePublished,
+    dateModified: a.dateModified,
+    inLanguage: 'nb',
+    author: a.author ? {'@type': 'Person', '@id': a.author.url.href, name: a.author.name, url: a.author.url.href} : {'@id': clinicId(site)},
+    publisher: {'@id': clinicId(site)},
+  })
+}

@@ -1,6 +1,7 @@
 import {ActivityIcon} from '@sanity/icons/Activity'
 import {CalendarIcon} from '@sanity/icons/Calendar'
 import {DocumentIcon} from '@sanity/icons/Document'
+import {DocumentTextIcon} from '@sanity/icons/DocumentText'
 import {HeartIcon} from '@sanity/icons/Heart'
 import {UserIcon} from '@sanity/icons/User'
 import {defineArrayMember, defineField, defineType} from 'sanity'
@@ -25,6 +26,12 @@ export const PROFESSIONS = [
   {title: 'Naprapat', value: 'naprapat'},
   {title: 'Kognitiv terapeut', value: 'kognitiv-terapeut'},
   {title: 'Trening', value: 'trening'},
+]
+
+/** The two kinds of post under Aktuelt. The frontend has the same list in `src/lib/news.ts`. */
+export const ARTICLE_KINDS = [
+  {title: 'Nyhet', value: 'nyhet'},
+  {title: 'Fagartikkel', value: 'fagartikkel'},
 ]
 
 const sortOrder = defineField({
@@ -432,6 +439,100 @@ export const condition = defineType({
     prepare: ({title, area, media, visible}) => ({
       title: visible === false ? `${title} (skjult)` : title,
       subtitle: CONDITION_AREAS.find((a) => a.value === area)?.title,
+      media,
+    }),
+  },
+})
+
+export const article = defineType({
+  name: 'article',
+  title: 'Artikkel',
+  type: 'document',
+  icon: DocumentTextIcon,
+  groups,
+  orderings: [{title: 'Nyeste først', name: 'publishedAtDesc', by: [{field: 'publishedAt', direction: 'desc'}]}],
+  fields: [
+    defineField({name: 'title', title: 'Tittel', type: 'string', group: 'content', validation: (r) => r.required()}),
+    {...slug('title'), group: 'content'},
+    defineField({
+      name: 'kind',
+      title: 'Type',
+      description: 'Nyheter er korte beskjeder fra klinikken. Fagartikler er lengre tekster om kropp, trening og helse.',
+      type: 'string',
+      group: 'content',
+      options: {list: ARTICLE_KINDS, layout: 'radio', direction: 'horizontal'},
+      initialValue: 'nyhet',
+      validation: (r) => r.required(),
+    }),
+    defineField({
+      name: 'publishedAt',
+      title: 'Publiseringsdato',
+      description: 'Artiklene sorteres etter denne datoen. Settes den fram i tid, vises artikkelen først fra da.',
+      type: 'datetime',
+      group: 'content',
+      options: {dateFormat: 'DD.MM.YYYY', timeFormat: 'HH:mm'},
+      initialValue: () => new Date().toISOString(),
+      validation: (r) => r.required(),
+    }),
+    defineField({
+      name: 'excerpt',
+      title: 'Ingress',
+      description: 'Én eller to setninger. Vises under tittelen, på kortene og i Google. Maks 220 tegn.',
+      type: 'text',
+      rows: 3,
+      group: 'content',
+      validation: (r) => r.required().max(220),
+    }),
+    imageField('image', 'Hovedbilde', {
+      group: 'content',
+      description: 'Valgfritt, men artikler med bilde får mest plass på forsiden og øverst på Aktuelt.',
+    }),
+    defineField({
+      name: 'imageCaption',
+      title: 'Bildetekst',
+      type: 'string',
+      group: 'content',
+      hidden: ({document}) => !(document?.image as {asset?: unknown} | undefined)?.asset,
+    }),
+    defineField({
+      name: 'author',
+      title: 'Skrevet av',
+      description: 'Valgfritt. Med en behandler vises bilde, kort presentasjon og «Bestill time» nederst i artikkelen.',
+      type: 'reference',
+      group: 'content',
+      to: [{type: 'employee'}],
+    }),
+    defineField({name: 'body', title: 'Tekst', type: 'articleBody', group: 'content'}),
+    defineField({
+      name: 'readMore',
+      title: 'Les mer om',
+      description: 'Valgfritt. En boks nederst i teksten som lenker til et symptom, en behandling eller et kurs.',
+      type: 'reference',
+      group: 'content',
+      to: [{type: 'condition'}, {type: 'treatment'}, {type: 'course'}],
+    }),
+    defineField({
+      name: 'related',
+      title: 'Les også',
+      description: 'Valgfritt, maks tre. Står den tom, vises de nyeste artiklene.',
+      type: 'array',
+      group: 'content',
+      of: [defineArrayMember({type: 'reference', to: [{type: 'article'}]})],
+      validation: (r) => r.unique().max(3),
+    }),
+    {...visible, group: 'content'},
+    defineField({name: 'seo', title: 'Søkemotorer og deling', type: 'seo', group: 'seo'}),
+  ],
+  preview: {
+    select: {title: 'title', kind: 'kind', date: 'publishedAt', media: 'image', visible: 'visible'},
+    prepare: ({title, kind, date, media, visible}) => ({
+      title: visible === false ? `${title} (skjult)` : title,
+      subtitle: [
+        ARTICLE_KINDS.find((k) => k.value === kind)?.title,
+        date && new Intl.DateTimeFormat('nb-NO', {dateStyle: 'medium', timeZone: 'Europe/Oslo'}).format(new Date(date)),
+      ]
+        .filter(Boolean)
+        .join(' · '),
       media,
     }),
   },

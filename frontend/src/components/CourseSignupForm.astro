@@ -135,7 +135,7 @@ const WAITLIST = 'Sett meg på venteliste'
     }
     form.addEventListener('change', () => (button.textContent = label()))
 
-    // Choose the group a link pointed to, e.g. «Neste oppstarter» on the front page. The link's #slug scrolls to
+    // Choose the group a link pointed to, e.g. «Kommende kurs» on the front page. The link's #slug scrolls to
     // the top of the course, so the title and description are read first.
     const group = new URLSearchParams(location.search).get('gruppe')
     const radio = group ? form.querySelector<HTMLInputElement>(`input[type="radio"][value="${CSS.escape(group)}"]`) : null

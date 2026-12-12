@@ -138,6 +138,7 @@ export const HOME_SECTIONS = [
   {title: 'Fremhevet budskap', value: 'highlight'},
   {title: 'Behandlerne våre', value: 'team'},
   {title: 'Kurs og gruppetrening', value: 'courses'},
+  {title: 'Aktuelt (nyheter og artikler)', value: 'news'},
 ]
 
 export const homePage = defineType({
@@ -174,15 +175,23 @@ export const homePage = defineType({
         }),
       ],
       initialValue: () => HOME_SECTIONS.map(({value}) => ({_key: value, _type: 'homeSection', section: value})),
-      validation: (r) =>
+      validation: (r) => [
         r.custom((items: {section?: string}[] | undefined) => {
-          if (!items || items.length === 0) return true
-          const chosen = items.map((item) => item.section)
-          const missing = HOME_SECTIONS.filter(({value}) => !chosen.includes(value))
-          if (missing.length > 0) return `Mangler: ${missing.map((s) => s.title).join(', ')}`
-          if (new Set(chosen).size !== chosen.length) return 'Hver seksjon kan bare stå én gang.'
-          return true
+          const chosen = (items ?? []).map((item) => item.section)
+          return new Set(chosen).size !== chosen.length ? 'Hver seksjon kan bare stå én gang.' : true
         }),
+        // A section left out still shows, after the others (pages/index.astro), so this is only a nudge.
+        r
+          .custom((items: {section?: string}[] | undefined) => {
+            if (!items || items.length === 0) return true
+            const chosen = items.map((item) => item.section)
+            const missing = HOME_SECTIONS.filter(({value}) => !chosen.includes(value))
+            return missing.length > 0
+              ? `Mangler: ${missing.map((s) => s.title).join(', ')}. Den vises etter de andre til du legger den til.`
+              : true
+          })
+          .warning(),
+      ],
     }),
     defineField({
       name: 'hero',
@@ -386,6 +395,58 @@ export const conditionsPage = defineType({
   preview: {
     select: {show: 'showInMenu'},
     prepare: ({show}) => ({title: 'Symptomer – side', subtitle: show ? 'Vises på nettsiden' : 'Skjult for besøkende'}),
+  },
+})
+
+export const newsPage = defineType({
+  name: 'newsPage',
+  title: 'Aktuelt – side og visning',
+  type: 'document',
+  groups,
+  fields: [
+    defineField({
+      name: 'showInMenu',
+      title: 'Vis Aktuelt på nettsiden',
+      description:
+        'Viser Aktuelt i menyen, på forsiden og i bunnen av sidene, og artiklene blir synlige for besøkende og Google. Før det kan de bare ses i forhåndsvisningen.',
+      type: 'boolean',
+      group: 'content',
+      initialValue: false,
+    }),
+    defineField({
+      name: 'name',
+      title: 'Navn',
+      description:
+        'Brukes i menyen, som overskrift og i brødsmulene, f.eks. «Aktuelt» eller «Nyheter». Adressen er alltid /aktuelt.',
+      type: 'string',
+      group: 'content',
+      initialValue: 'Aktuelt',
+      validation: (r) => r.required().max(30),
+    }),
+    defineField({
+      name: 'intro',
+      title: 'Introtekst',
+      description: 'Vises under overskriften på oversiktssiden.',
+      type: 'text',
+      rows: 3,
+      group: 'content',
+    }),
+    defineField({
+      name: 'frontPageIntro',
+      title: 'Tekst på forsiden',
+      description: 'Vises under overskriften på forsiden, f.eks. «Nyheter fra klinikken og fagartikler skrevet av behandlerne våre».',
+      type: 'text',
+      rows: 2,
+      group: 'content',
+    }),
+    seoField,
+  ],
+  preview: {
+    select: {name: 'name', show: 'showInMenu'},
+    prepare: ({name, show}) => ({
+      title: `${name || 'Aktuelt'} – side og visning`,
+      subtitle: show ? 'Vises på nettsiden' : 'Skjult for besøkende',
+    }),
   },
 })
 

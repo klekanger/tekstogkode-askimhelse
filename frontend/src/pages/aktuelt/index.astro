@@ -1,0 +1,112 @@
+---
+import {stegaClean} from '@sanity/client/stega'
+import ArticleCard from '../../components/ArticleCard.astro'
+import ArticleLead from '../../components/ArticleLead.astro'
+import HiddenSectionNotice from '../../components/HiddenSectionNotice.astro'
+import PageHeader from '../../components/PageHeader.astro'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import {ARTICLE_KINDS, isArticleKind, newsListHref, newsName, pageRange, parsePage} from '../../lib/news'
+import {sectionVisible} from '../../lib/navigation'
+import {getDraftModeProps} from '../../sanity/lib/draft-mode'
+import {loadQuery} from '../../sanity/lib/load-query'
+import {NEWS_QUERY} from '../../sanity/lib/queries'
+import type {NEWS_QUERY_RESULT} from '../../sanity/sanity.types'
+
+const typeParam = Astro.url.searchParams.get('type')
+const kind = isArticleKind(typeParam) ? typeParam : null
+const pageNumber = parsePage(Astro.url.searchParams.get('side'))
+if (pageNumber === null) return Astro.rewrite('/404')
+
+const {data} = await loadQuery<NEWS_QUERY_RESULT>({
+  query: NEWS_QUERY,
+  params: {kind, ...pageRange(pageNumber)},
+  ...getDraftModeProps(Astro),
+})
+const {page, articles, counts} = data
+const all = counts.nyhet + counts.fagartikkel
+const total = kind ? counts[kind] : all
+
+if (!sectionVisible(page?.showInMenu, Astro.locals.preview) || (pageNumber > 1 && articles.length === 0)) {
+  return Astro.rewrite('/404')
+}
+
+const name = newsName(stegaClean(page?.name))
+const intro = page?.intro ?? 'Nyheter fra klinikken og fagartikler fra behandlerne våre om kropp, trening og helse.'
+
+// On the first page, the newest article with a picture is the lead; the rest fill the grid.
+const lead = pageNumber === 1 ? (articles.find((a) => a.image?.asset) ?? null) : null
+const rest = articles.filter((a) => a !== lead)
+const hasOlder = pageRange(pageNumber).end < total
+
+// Filters only make sense when there are both kinds.
+const filters =
+  counts.nyhet > 0 && counts.fagartikkel > 0
+    ? [
+        {kind: null, label: 'Alt', count: all},
+        ...ARTICLE_KINDS.map((k) => ({kind: k.id, label: k.filter, count: counts[k.id]})),
+      ]
+    : []
+const currentFilter = filters.find((f) => f.kind === kind)
+const title = [currentFilter?.kind && currentFilter.label, name, pageNumber > 1 && `side ${pageNumber}`].filter(Boolean).join(' – ')
+---
+
+<BaseLayout
+  title={title}
+  description={intro}
+  seo={kind || pageNumber > 1 ? undefined : page?.seo}
+  canonicalPath={newsListHref(kind, pageNumber)}
+>
+  <HiddenSectionNotice hidden={!page?.showInMenu} section="news" name={name} />
+  <PageHeader heading={name} lead={intro} />
+
+  <section class="container-page py-12 lg:pt-12 lg:pb-22" aria-label={name}>
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+      {
+        filters.length > 0 && (
+          <nav aria-label="Vis" class="flex flex-wrap gap-2.5">
+            {filters.map((f) => (
+              <a href={newsListHref(f.kind)} class="chip-toggle" aria-current={f.kind === kind ? 'page' : undefined}>
+                {f.label} ({f.count})
+              </a>
+            ))}
+          </nav>
+        )
+      }
+      {total > 0 && <p class="text-[0.9375rem] text-muted">{total} innlegg</p>}
+    </div>
+
+    {
+      articles.length === 0 ? (
+        <p class="text-lead text-ink-soft">Det er ingen innlegg her ennå.</p>
+      ) : (
+        <>
+          {lead && <ArticleLead article={lead} layout="split" class="mb-7" />}
+          {rest.length > 0 && (
+            <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-6">
+              {rest.map((a) => (
+                <ArticleCard article={a} />
+              ))}
+            </ul>
+          )}
+        </>
+      )
+    }
+
+    {
+      (hasOlder || pageNumber > 1) && (
+        <nav aria-label="Flere innlegg" class="mt-11 flex flex-wrap justify-center gap-3">
+          {pageNumber > 1 && (
+            <a href={newsListHref(kind, pageNumber - 1)} class="btn btn-lg btn-light border-moss">
+              <span aria-hidden="true">←</span> Nyere innlegg
+            </a>
+          )}
+          {hasOlder && (
+            <a href={newsListHref(kind, pageNumber + 1)} class="btn btn-lg btn-secondary">
+              Vis eldre innlegg
+            </a>
+          )}
+        </nav>
+      )
+    }
+  </section>
+</BaseLayout>

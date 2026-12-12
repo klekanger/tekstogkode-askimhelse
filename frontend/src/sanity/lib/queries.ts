@@ -39,8 +39,31 @@ export const LAYOUT_QUERY = defineQuery(`{
   "courses": *[_type == "course" && visible != false] | order(sortOrder asc) {
     _id, title, "slug": slug.current, sessions[] {_key, schedule, startDate, fullyBooked, "instructor": instructor->name}
   },
-  "showConditions": *[_type == "conditionsPage" && _id == "conditionsPage"][0].showInMenu == true
+  "showConditions": *[_type == "conditionsPage" && _id == "conditionsPage"][0].showInMenu == true,
+  "news": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, name}
 }`)
+
+/**
+ * A visible article of a known kind (src/lib/news.ts → ARTICLE_KINDS), so every list agrees with /aktuelt's filters.
+ * Imported or API-made articles can lack `kind`, which Studio otherwise requires.
+ */
+const articleBase = /* groq */ `_type == "article" && visible != false && defined(slug.current) && kind in ["nyhet", "fagartikkel"]`
+
+/**
+ * Published, visible articles whose date has come. Shared by every list of articles.
+ * `$now` rather than now(): loadQuery fills it in (src/sanity/lib/load-query.ts).
+ */
+const articleFilter = /* groq */ `${articleBase} && publishedAt <= $now`
+
+/** An article's word count, for its reading time (src/lib/news.ts → readingMinutes). */
+const wordCount = /* groq */ `"wordCount": length(string::split(pt::text(body), " "))`
+
+/** Card fields for an article. */
+const articleCardFields = /* groq */ `
+  title, "slug": slug.current, kind, publishedAt, excerpt, image {${imageFields}},
+  "author": author->{name, role, image {${imageFields}}},
+  ${wordCount}
+`
 
 /** Card fields shared by the front page and /behandlinger. */
 const treatmentCardFields = /* groq */ `
@@ -72,6 +95,10 @@ export const HOME_QUERY = defineQuery(`{
   },
   "contact": *[_type == "siteSettings" && _id == "siteSettings"][0] {
     phone, email, address, mapsUrl, mapImage {${imageFields}}, mapCredit, openingHours[] {_key, days, opens, closes}
+  },
+  "news": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, name, frontPageIntro},
+  "articles": *[${articleFilter}] | order(publishedAt desc) [0...4] {
+    ${articleCardFields}
   }
 }`)
 
@@ -145,6 +172,36 @@ export const CONDITION_QUERY = defineQuery(`{
   "phone": *[_type == "siteSettings" && _id == "siteSettings"][0].phone
 }`)
 
+/** /aktuelt. `$kind` («nyhet», «fagartikkel» or null for all) filters on type; `$start` and `$end` pick the page. */
+export const NEWS_QUERY = defineQuery(`{
+  "page": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, name, intro, ${seoFields}},
+  "articles": *[${articleFilter} && ($kind == null || kind == $kind)] | order(publishedAt desc) [$start...$end] {
+    ${articleCardFields}
+  },
+  "counts": {
+    "nyhet": count(*[${articleFilter} && kind == "nyhet"]),
+    "fagartikkel": count(*[${articleFilter} && kind == "fagartikkel"])
+  }
+}`)
+
+/** One article. Preview shows unpublished dates too, so editors can check a scheduled article. */
+export const ARTICLE_QUERY = defineQuery(`{
+  "page": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, name},
+  "showConditions": *[_type == "conditionsPage" && _id == "conditionsPage"][0].showInMenu == true,
+  "article": *[${articleBase} && slug.current == $slug][0] {
+    _id, _updatedAt, title, "slug": slug.current, kind, publishedAt, excerpt, image {${imageFields}}, imageCaption,
+    body[] {..., _type == "image" => {${imageFields}}},
+    ${wordCount},
+    "author": author->{name, "slug": slug.current, role, shortBio, bookingUrl, visible, image {${imageFields}}},
+    "readMore": readMore->{_type, visible, "name": coalesce(name, title), "slug": slug.current},
+    "related": related[]->[${articleFilter}]{${articleCardFields}},
+    ${seoFields}
+  },
+  "latest": *[${articleFilter} && slug.current != $slug] | order(publishedAt desc) [0...3] {
+    ${articleCardFields}
+  }
+}`)
+
 export const PRICES_QUERY = defineQuery(`{
   "page": *[_type == "priceList" && _id == "priceList"][0] {
     heading, intro, points, footnote,
@@ -213,5 +270,7 @@ export const SITEMAP_QUERY = defineQuery(`{
   "courses": *[_type == "course" && visible != false] {_updatedAt},
   "pages": *[_type == "page" && defined(slug.current)] {"slug": slug.current, _updatedAt},
   "conditionsPage": *[_type == "conditionsPage" && _id == "conditionsPage"][0] {showInMenu, _updatedAt},
-  "conditions": *[_type == "condition" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt}
+  "conditions": *[_type == "condition" && visible != false && defined(slug.current)] {"slug": slug.current, _updatedAt},
+  "newsPage": *[_type == "newsPage" && _id == "newsPage"][0] {showInMenu, _updatedAt},
+  "articles": *[${articleFilter}] {"slug": slug.current, _updatedAt}
 }`)

@@ -17,7 +17,18 @@ function parsePerspective(raw: string | undefined): ClientPerspective | undefine
 }
 
 /**
- * Fetches content for a page.
+ * `$now` for queries that show articles from their publish time: the current time rounded down to the minute.
+ * A param instead of GROQ's now() changes the query once a minute, so Sanity's API CDN can't keep serving a result
+ * from before an article's publish time; a minute is also how long the page cache keeps a page (middleware.ts).
+ */
+function currentMinute(): string {
+  const now = new Date()
+  now.setUTCSeconds(0, 0)
+  return now.toISOString()
+}
+
+/**
+ * Fetches content for a page. Fills in `$now` when the query uses it (see `currentMinute`).
  * - Published mode (visitors): published perspective, no token, no stega. Read through Sanity's API CDN on the
  *   public host only: it can lag a publish, and the preview host should show what was just published (ADR 0002).
  * - Draft mode (Presentation Tool): draft perspective, token, stega + source maps for overlays.
@@ -45,7 +56,7 @@ export async function loadQuery<QueryResponse>({
   // Public published reads go through Sanity's API CDN; drafts and the preview host must be fresh.
   const client = draftMode || preview ? sanityClient : sanityClient.withConfig({useCdn: true})
 
-  const {result, resultSourceMap} = await client.fetch<QueryResponse>(query, params ?? {}, {
+  const {result, resultSourceMap} = await client.fetch<QueryResponse>(query, query.includes('$now') ? {now: currentMinute(), ...params} : (params ?? {}), {
     filterResponse: false,
     perspective,
     resultSourceMap: draftMode ? 'withKeyArraySelector' : false,

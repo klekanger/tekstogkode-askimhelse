@@ -1,0 +1,40 @@
+---
+/** Round photo, name and title of an article's author. */
+import SanityImage from './SanityImage.astro'
+import type {ArticleCardData} from './ArticleCard.astro'
+
+interface Props {
+  author: NonNullable<ArticleCardData['author']>
+  /** sm on cards, md in the author box, lg under an article's title. */
+  size?: keyof typeof SIZES
+}
+
+const SIZES = {
+  sm: {px: 36, box: 'size-9', text: 'text-sm'},
+  md: {px: 44, box: 'size-11', text: 'text-[0.9375rem]'},
+  lg: {px: 48, box: 'size-12', text: 'text-[0.9375rem]'},
+}
+
+const {author, size = 'md'} = Astro.props
+const {px, box, text} = SIZES[size]
+---
+
+<span class="flex items-center gap-3">
+  {
+    author.image?.asset ? (
+      <SanityImage
+        image={{...author.image, alt: '', decorative: true}}
+        widths={[px, px * 2]}
+        sizes={`${px}px`}
+        aspect={1}
+        class:list={['flex-none rounded-full bg-surface object-cover', box]}
+      />
+    ) : (
+      <span class:list={['flex-none rounded-full bg-surface', box]} aria-hidden="true" />
+    )
+  }
+  <span class:list={['leading-snug', text]}>
+    <span class="block font-semibold text-moss">{author.name}</span>
+    {author.role && <span class="block text-muted">{author.role}</span>}
+  </span>
+</span>

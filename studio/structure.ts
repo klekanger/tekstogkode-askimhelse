@@ -3,6 +3,7 @@ import {CalendarIcon} from '@sanity/icons/Calendar'
 import {CogIcon} from '@sanity/icons/Cog'
 import {CreditCardIcon} from '@sanity/icons/CreditCard'
 import {DocumentsIcon} from '@sanity/icons/Documents'
+import {DocumentTextIcon} from '@sanity/icons/DocumentText'
 import {EnvelopeIcon} from '@sanity/icons/Envelope'
 import {HeartIcon} from '@sanity/icons/Heart'
 import {HomeIcon} from '@sanity/icons/Home'
@@ -18,6 +19,7 @@ export const singletonTypes = new Set([
   'aboutPage',
   'treatmentsPage',
   'conditionsPage',
+  'newsPage',
   'priceList',
   'contactPage',
 ])
@@ -48,6 +50,17 @@ export const structure: StructureResolver = (S) =>
       singleton(S, 'aboutPage', 'Om oss', InfoOutlineIcon),
       S.divider(),
       sortedList(S, 'course', 'Kurs', CalendarIcon),
+      S.divider(),
+      singleton(S, 'newsPage', 'Aktuelt – side og visning', ListIcon),
+      S.listItem()
+        .title('Artikler')
+        .id('article')
+        .icon(DocumentTextIcon)
+        .child(
+          S.documentTypeList('article')
+            .title('Artikler')
+            .defaultOrdering([{field: 'publishedAt', direction: 'desc'}]),
+        ),
       S.divider(),
       singleton(S, 'treatmentsPage', 'Behandlinger – introtekst', ListIcon),
       sortedList(S, 'treatment', 'Behandlinger', HeartIcon),
