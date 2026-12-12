@@ -129,12 +129,61 @@ export const siteSettings = defineType({
   preview: {prepare: () => ({title: 'Innstillinger'})},
 })
 
+/**
+ * The front page sections between the hero and «Velkommen til oss», in their default order.
+ * The values are what the frontend switches on in `pages/index.astro`.
+ */
+export const HOME_SECTIONS = [
+  {title: 'Hva vi tilbyr (behandlinger)', value: 'treatments'},
+  {title: 'Fremhevet budskap', value: 'highlight'},
+  {title: 'Behandlerne våre', value: 'team'},
+  {title: 'Kurs og gruppetrening', value: 'courses'},
+]
+
 export const homePage = defineType({
   name: 'homePage',
   title: 'Forside',
   type: 'document',
   groups,
   fields: [
+    defineField({
+      name: 'sections',
+      title: 'Rekkefølge på forsiden',
+      description:
+        'Dra seksjonene for å endre rekkefølgen. Toppen av siden står alltid først og «Velkommen til oss» alltid sist.',
+      type: 'array',
+      group: 'content',
+      of: [
+        defineArrayMember({
+          name: 'homeSection',
+          title: 'Seksjon',
+          type: 'object',
+          fields: [
+            defineField({
+              name: 'section',
+              title: 'Seksjon',
+              type: 'string',
+              options: {list: HOME_SECTIONS, layout: 'radio'},
+              validation: (r) => r.required(),
+            }),
+          ],
+          preview: {
+            select: {section: 'section'},
+            prepare: ({section}) => ({title: HOME_SECTIONS.find((s) => s.value === section)?.title ?? 'Velg seksjon'}),
+          },
+        }),
+      ],
+      initialValue: () => HOME_SECTIONS.map(({value}) => ({_key: value, _type: 'homeSection', section: value})),
+      validation: (r) =>
+        r.custom((items: {section?: string}[] | undefined) => {
+          if (!items || items.length === 0) return true
+          const chosen = items.map((item) => item.section)
+          const missing = HOME_SECTIONS.filter(({value}) => !chosen.includes(value))
+          if (missing.length > 0) return `Mangler: ${missing.map((s) => s.title).join(', ')}`
+          if (new Set(chosen).size !== chosen.length) return 'Hver seksjon kan bare stå én gang.'
+          return true
+        }),
+    }),
     defineField({
       name: 'hero',
       title: 'Toppen av siden',

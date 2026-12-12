@@ -77,6 +77,13 @@ const nextStarts = courseCards
   })
 
 const checkIcon = 'M20 6 9 17l-5-5'
+
+// Editors drag these into order in Studio. A section the list leaves out keeps its default place after the others.
+const DEFAULT_ORDER = ['treatments', 'highlight', 'team', 'courses'] as const
+type SectionKey = (typeof DEFAULT_ORDER)[number]
+const isSection = (value: string): value is SectionKey => (DEFAULT_ORDER as readonly string[]).includes(value)
+const chosen = (page?.sections ?? []).map((s) => stegaClean(s)).filter((s): s is SectionKey => !!s && isSection(s))
+const sectionOrder = [...new Set([...chosen, ...DEFAULT_ORDER])]
 ---
 
 <BaseLayout seo={page?.seo} description={hero?.text}>
@@ -117,163 +124,165 @@ const checkIcon = 'M20 6 9 17l-5-5'
     </div>
   </section>
 
-  <!-- Treatments -->
+  <!-- Sections between the hero and the contact block, in the order chosen in Studio -->
   {
-    treatments.length > 0 && (
-      <section id="behandlinger" class="container-page pt-16 pb-12 lg:pt-24 lg:pb-18" aria-labelledby="treatments-heading">
-        <SectionHeading id="treatments-heading" heading="Hva vi tilbyr" link={{href: '/behandlinger', label: 'Alle behandlinger og priser'}} />
-        <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {treatments.map((t) => (
-            <TreatmentCard treatment={t} />
-          ))}
-        </ul>
-      </section>
-    )
-  }
-
-  <!-- Highlight: no referral needed -->
-  {
-    highlight?.heading && (
-      <section class="container-page" aria-labelledby="highlight-heading">
-        <div class="on-dark grid overflow-hidden rounded-[2rem] bg-moss text-white lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-          <SanityImage
-            image={highlight.image}
-            widths={[480, 760, 1000]}
-            sizes="(min-width: 76rem) 33rem, (min-width: 64rem) 45vw, calc(100vw - 2rem)"
-            aspect={4 / 3}
-            class="aspect-4/3 h-full max-h-[30rem] w-full object-cover lg:aspect-auto"
-          />
-          <div class="flex flex-col justify-center gap-5 px-6 py-10 sm:px-10 lg:px-14 lg:py-16">
-            <h2 id="highlight-heading" class="text-white">{highlight.heading}</h2>
-            {highlight.text && <p class="text-lg text-on-dark-muted">{highlight.text}</p>}
-            {highlight.note && <p class="text-on-dark-muted">{highlight.note}</p>}
-            <div>
-              <button type="button" class="btn btn-light btn-lg" data-dialog-open="booking-dialog" aria-haspopup="dialog">
-                Bestill time
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-    )
-  }
-
-  <!-- Practitioners -->
-  {
-    employees.length > 0 && (
-      <section class="container-page pt-16 pb-12 lg:pt-24 lg:pb-18" aria-labelledby="team-heading">
-        <SectionHeading id="team-heading" heading="Behandlerne våre" link={{href: '/om-oss', label: `Om ${stegaClean(about?.heading) || 'oss'}`}}>
-          <p>{capitalize(numberWord(employees.length))} behandlere med ulik fagbakgrunn som samarbeider om deg.</p>
-        </SectionHeading>
-        <ul class="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
-          {employees.map((p) => (
-            <li class="relative flex flex-col gap-1">
-              {p.image?.asset ? (
+    sectionOrder.map((section) => (
+      <Fragment>
+        {/* Treatments */}
+        {
+          section === 'treatments' && treatments.length > 0 && (
+            <section id="behandlinger" class="container-page mt-16 mb-12 lg:mt-24 lg:mb-18" aria-labelledby="treatments-heading">
+              <SectionHeading id="treatments-heading" heading="Hva vi tilbyr" link={{href: '/behandlinger', label: 'Alle behandlinger og priser'}} />
+              <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {treatments.map((t) => (
+                  <TreatmentCard treatment={t} />
+                ))}
+              </ul>
+            </section>
+          )
+        }
+        {/* Highlight: no referral needed */}
+        {
+          section === 'highlight' && highlight?.heading && (
+            <section class="container-page my-12 lg:my-18" aria-labelledby="highlight-heading">
+              <div class="on-dark grid overflow-hidden rounded-[2rem] bg-moss text-white lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
                 <SanityImage
-                  image={{...p.image, alt: '', decorative: true}}
-                  widths={[240, 360, 480]}
-                  sizes="(min-width: 76rem) 11rem, (min-width: 64rem) 15vw, (min-width: 40rem) 30vw, 45vw"
-                  aspect={4 / 5}
-                  class="mb-3 aspect-4/5 w-full rounded-[1.25rem] bg-surface object-cover"
+                  image={highlight.image}
+                  widths={[480, 760, 1000]}
+                  sizes="(min-width: 76rem) 33rem, (min-width: 64rem) 45vw, calc(100vw - 2rem)"
+                  aspect={4 / 3}
+                  class="aspect-4/3 h-full max-h-[30rem] w-full object-cover lg:aspect-auto"
                 />
-              ) : (
-                <span class="mb-3 aspect-4/5 w-full rounded-[1.25rem] bg-surface" aria-hidden="true" />
-              )}
-              <a href={p.slug ? `/om-oss#${p.slug}` : '/om-oss'} class="font-heading text-lg font-semibold no-underline after:absolute after:inset-0">
-                {p.name}
-              </a>
-              {p.role && <span class="text-[0.9375rem] text-muted">{p.role}</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
-    )
-  }
-
-  <!-- Courses -->
-  {
-    courseCards.length > 0 && (
-      <section class="bg-surface" aria-labelledby="courses-heading">
-        <div class="container-page flex flex-col gap-10 py-16 lg:py-22">
-          <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-            <div class="max-w-2xl">
-              <span class="mb-5 block h-1 w-12 rounded-full bg-sage" aria-hidden="true" />
-              <h2 id="courses-heading" class="mb-3">
-                Kurs og gruppetrening
-              </h2>
-              {page?.coursesIntro && <p class="text-ink-soft">{page.coursesIntro}</p>}
-            </div>
-            <a href="/kurs" class="arrow-link">
-              Se alle kurs{courseCards.length > 1 && ` (${courseCards.length})`} <span aria-hidden="true">→</span>
-            </a>
-          </div>
-
-          {
-            nextStarts.length > 0 && (
-              <div class="flex flex-col gap-5 rounded-card bg-white p-6 sm:px-8 sm:py-7">
-                <h3 class="text-[1.375rem] font-bold">Neste oppstarter</h3>
-                <ol class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15.5rem),1fr))] gap-3.5">
-                  {nextStarts.map((s) => (
-                    <li class="relative flex items-center gap-3.5 rounded-2xl border border-border p-3.5 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-moss">
-                      <span
-                        class:list={[
-                          'flex h-16 w-15 flex-none flex-col items-center justify-center rounded-xl leading-none',
-                          s.soon ? 'bg-sage text-white' : 'bg-surface text-moss',
-                        ]}
-                        aria-hidden="true"
-                      >
-                        <span class="font-heading text-[1.625rem] font-bold">{s.tile.day}</span>
-                        <span class="mt-1 text-xs font-semibold tracking-[0.06em] uppercase">{s.tile.month}</span>
-                        {s.year && <span class="mt-0.5 text-[0.6875rem] font-semibold">{s.year}</span>}
-                      </span>
-                      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <a href={s.href} class="leading-snug font-semibold text-moss no-underline after:absolute after:inset-0 focus-visible:outline-none">
-                          {s.course}
-                          <span class="sr-only">, oppstart {s.date}</span>
-                        </a>
-                        {s.when && <span class="text-sm leading-snug text-muted">{s.when}</span>}
-                        {s.soon && <span class="text-[0.8125rem] font-semibold text-clay">{s.soon}</span>}
-                      </span>
+                <div class="flex flex-col justify-center gap-5 px-6 py-10 sm:px-10 lg:px-14 lg:py-16">
+                  <h2 id="highlight-heading" class="text-white">{highlight.heading}</h2>
+                  {highlight.text && <p class="text-lg text-on-dark-muted">{highlight.text}</p>}
+                  {highlight.note && <p class="text-on-dark-muted">{highlight.note}</p>}
+                  <div>
+                    <button type="button" class="btn btn-light btn-lg" data-dialog-open="booking-dialog" aria-haspopup="dialog">
+                      Bestill time
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )
+        }
+        {/* Practitioners */}
+        {
+          section === 'team' && employees.length > 0 && (
+            <section class="container-page mt-16 mb-12 lg:mt-24 lg:mb-18" aria-labelledby="team-heading">
+              <SectionHeading id="team-heading" heading="Behandlerne våre" link={{href: '/om-oss', label: `Om ${stegaClean(about?.heading) || 'oss'}`}}>
+                <p>{capitalize(numberWord(employees.length))} behandlere med ulik fagbakgrunn som samarbeider om deg.</p>
+              </SectionHeading>
+              <ul class="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
+                {employees.map((p) => (
+                  <li class="relative flex flex-col gap-1">
+                    {p.image?.asset ? (
+                      <SanityImage
+                        image={{...p.image, alt: '', decorative: true}}
+                        widths={[240, 360, 480]}
+                        sizes="(min-width: 76rem) 11rem, (min-width: 64rem) 15vw, (min-width: 40rem) 30vw, 45vw"
+                        aspect={4 / 5}
+                        class="mb-3 aspect-4/5 w-full rounded-[1.25rem] bg-surface object-cover"
+                      />
+                    ) : (
+                      <span class="mb-3 aspect-4/5 w-full rounded-[1.25rem] bg-surface" aria-hidden="true" />
+                    )}
+                    <a href={p.slug ? `/om-oss#${p.slug}` : '/om-oss'} class="font-heading text-lg font-semibold no-underline after:absolute after:inset-0">
+                      {p.name}
+                    </a>
+                    {p.role && <span class="text-[0.9375rem] text-muted">{p.role}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+        {/* Courses */}
+        {
+          section === 'courses' && courseCards.length > 0 && (
+            <section class="bg-surface" aria-labelledby="courses-heading">
+              <div class="container-page flex flex-col gap-10 py-16 lg:py-22">
+                <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+                  <div class="max-w-2xl">
+                    <span class="mb-5 block h-1 w-12 rounded-full bg-sage" aria-hidden="true" />
+                    <h2 id="courses-heading" class="mb-3">
+                      Kurs og gruppetrening
+                    </h2>
+                    {page?.coursesIntro && <p class="text-ink-soft">{page.coursesIntro}</p>}
+                  </div>
+                  <a href="/kurs" class="arrow-link">
+                    Se alle kurs{courseCards.length > 1 && ` (${courseCards.length})`} <span aria-hidden="true">→</span>
+                  </a>
+                </div>
+                {
+                  nextStarts.length > 0 && (
+                    <div class="flex flex-col gap-5 rounded-card bg-white p-6 sm:px-8 sm:py-7">
+                      <h3 class="text-[1.375rem] font-bold">Neste oppstarter</h3>
+                      <ol class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15.5rem),1fr))] gap-3.5">
+                        {nextStarts.map((s) => (
+                          <li class="relative flex items-center gap-3.5 rounded-2xl border border-border p-3.5 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-moss">
+                            <span
+                              class:list={[
+                                'flex h-16 w-15 flex-none flex-col items-center justify-center rounded-xl leading-none',
+                                s.soon ? 'bg-sage text-white' : 'bg-surface text-moss',
+                              ]}
+                              aria-hidden="true"
+                            >
+                              <span class="font-heading text-[1.625rem] font-bold">{s.tile.day}</span>
+                              <span class="mt-1 text-xs font-semibold tracking-[0.06em] uppercase">{s.tile.month}</span>
+                              {s.year && <span class="mt-0.5 text-[0.6875rem] font-semibold">{s.year}</span>}
+                            </span>
+                            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                              <a href={s.href} class="leading-snug font-semibold text-moss no-underline after:absolute after:inset-0 focus-visible:outline-none">
+                                {s.course}
+                                <span class="sr-only">, oppstart {s.date}</span>
+                              </a>
+                              {s.when && <span class="text-sm leading-snug text-muted">{s.when}</span>}
+                              {s.soon && <span class="text-[0.8125rem] font-semibold text-clay">{s.soon}</span>}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )
+                }
+                <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-5">
+                  {courseCards.map((c) => (
+                    <li class="relative flex flex-col overflow-hidden rounded-card bg-white has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-moss">
+                      <div class="flex min-h-20 items-start bg-sage-light px-6 py-5 sm:px-7">
+                        <span class:list={['rounded-full px-3 py-1 text-[0.8125rem] font-semibold', c.badge.class]}>{c.badge.label}</span>
+                      </div>
+                      <div class="flex flex-1 flex-col gap-2.5 px-6 pt-5 pb-6 sm:px-7">
+                        <h3 class="text-[1.625rem] leading-tight font-bold">
+                          <a href={c.href} class="no-underline after:absolute after:inset-0 focus-visible:outline-none">
+                            {c.title}
+                          </a>
+                        </h3>
+                        {c.meta && <p class="text-[0.9375rem] font-semibold text-ink-soft">{c.meta}</p>}
+                        {c.summary && <p class="max-w-prose flex-1 text-ink-soft">{c.summary}</p>}
+                        <p class="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-[0.9375rem]">
+                          <span>
+                            <span class="text-muted">Neste oppstart:</span> <span class="font-semibold">{c.next}</span>
+                          </span>
+                          <span class="font-semibold text-moss" aria-hidden="true">
+                            {c.cta} →
+                          </span>
+                        </p>
+                      </div>
                     </li>
                   ))}
-                </ol>
+                </ul>
               </div>
-            )
-          }
-
-          <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-5">
-            {courseCards.map((c) => (
-              <li class="relative flex flex-col overflow-hidden rounded-card bg-white has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-moss">
-                <div class="flex min-h-20 items-start bg-sage-light px-6 py-5 sm:px-7">
-                  <span class:list={['rounded-full px-3 py-1 text-[0.8125rem] font-semibold', c.badge.class]}>{c.badge.label}</span>
-                </div>
-                <div class="flex flex-1 flex-col gap-2.5 px-6 pt-5 pb-6 sm:px-7">
-                  <h3 class="text-[1.625rem] leading-tight font-bold">
-                    <a href={c.href} class="no-underline after:absolute after:inset-0 focus-visible:outline-none">
-                      {c.title}
-                    </a>
-                  </h3>
-                  {c.meta && <p class="text-[0.9375rem] font-semibold text-ink-soft">{c.meta}</p>}
-                  {c.summary && <p class="max-w-prose flex-1 text-ink-soft">{c.summary}</p>}
-                  <p class="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-[0.9375rem]">
-                    <span>
-                      <span class="text-muted">Neste oppstart:</span> <span class="font-semibold">{c.next}</span>
-                    </span>
-                    <span class="font-semibold text-moss" aria-hidden="true">
-                      {c.cta} →
-                    </span>
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-    )
+            </section>
+          )
+        }
+      </Fragment>
+    ))
   }
 
   <!-- Contact -->
-  <section id="kontakt" class="container-page grid gap-12 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:py-24" aria-labelledby="contact-heading">
+  <section id="kontakt" class="container-page grid gap-12 my-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:my-24" aria-labelledby="contact-heading">
     <div>
       <span class="mb-5 block h-1 w-12 rounded-full bg-sage" aria-hidden="true"></span>
       <h2 id="contact-heading" class="mb-4">Velkommen til oss</h2>
