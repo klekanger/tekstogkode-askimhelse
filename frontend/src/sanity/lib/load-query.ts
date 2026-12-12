@@ -18,17 +18,20 @@ function parsePerspective(raw: string | undefined): ClientPerspective | undefine
 
 /**
  * Fetches content for a page.
- * - Published mode (visitors): published perspective, no token, no stega.
+ * - Published mode (visitors): published perspective, no token, no stega. Read through Sanity's API CDN on the
+ *   public host only: it can lag a publish, and the preview host should show what was just published (ADR 0002).
  * - Draft mode (Presentation Tool): draft perspective, token, stega + source maps for overlays.
  */
 export async function loadQuery<QueryResponse>({
   query,
   params,
   perspectiveCookie,
+  preview = false,
 }: {
   query: string
   params?: QueryParams
   perspectiveCookie?: string | undefined
+  preview?: boolean
 }) {
   const draftMode = Boolean(perspectiveCookie)
   if (draftMode && !token) {
@@ -39,8 +42,8 @@ export async function loadQuery<QueryResponse>({
     ? (parsePerspective(perspectiveCookie) ?? 'drafts')
     : 'published'
 
-  // Published reads go through Sanity's API CDN; drafts must be fresh.
-  const client = draftMode ? sanityClient : sanityClient.withConfig({useCdn: true})
+  // Public published reads go through Sanity's API CDN; drafts and the preview host must be fresh.
+  const client = draftMode || preview ? sanityClient : sanityClient.withConfig({useCdn: true})
 
   const {result, resultSourceMap} = await client.fetch<QueryResponse>(query, params ?? {}, {
     filterResponse: false,

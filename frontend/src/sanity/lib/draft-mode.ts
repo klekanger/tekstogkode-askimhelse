@@ -18,6 +18,7 @@ export function isDraftMode({cookies, locals}: DraftModeContext): boolean {
 /** Spread the result into `loadQuery` on every page. */
 export function getDraftModeProps(context: DraftModeContext) {
   return {
+    preview: context.locals.preview,
     perspectiveCookie: isDraftMode(context) ? context.cookies.get(perspectiveCookieName)?.value : undefined,
   }
 }
