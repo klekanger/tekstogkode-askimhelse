@@ -22,6 +22,11 @@
   --color-border-strong: #858a76;
   /* Light text on moss and moss-dark: 7.3:1 and 9.4:1. */
   --color-on-dark-muted: #cfd3c5;
+  /* Top band on course cards, behind moss text (8.0:1). */
+  --color-sage-light: #c9d1b6;
+  /* «Fullt – venteliste» and «Starter om …»: clay on clay-light 7.2:1, on white 8.5:1. */
+  --color-clay: #7f3f21;
+  --color-clay-light: #f4e6df;
   /* The logo keeps its own navy. */
   --color-logo: #152248;
 

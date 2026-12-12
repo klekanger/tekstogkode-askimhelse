@@ -6,7 +6,7 @@ import SectionHeading from '../components/SectionHeading.astro'
 import StaticMap from '../components/StaticMap.astro'
 import TreatmentCard from '../components/TreatmentCard.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
-import {capitalize, excerpt, firstName, formatLongDate, numberWord, todayInNorway} from '../lib/format'
+import {capitalize, dateTile, daysBetween, excerpt, firstName, formatLongDate, formatShortDate, numberWord, todayInNorway} from '../lib/format'
 import {getDraftModeProps} from '../sanity/lib/draft-mode'
 import {loadQuery} from '../sanity/lib/load-query'
 import {HOME_QUERY} from '../sanity/lib/queries'
@@ -19,10 +19,62 @@ const highlight = page?.highlight
 
 
 const today = todayInNorway()
-const courseCards = courses.map((course) => ({
-  ...course,
-  sessions: (course.sessions ?? []).filter((s) => !s.startDate || s.startDate >= today),
-}))
+const courseCards = courses.map((course) => {
+  const href = course.slug ? `/kurs#${course.slug}` : '/kurs'
+  const sessions = (course.sessions ?? []).filter((s) => !s.startDate || s.startDate >= today)
+  const open = sessions.filter((s) => !s.fullyBooked)
+  const firstDated = [...(open.length > 0 ? open : sessions)].filter((s) => s.startDate).sort((a, b) => a.startDate!.localeCompare(b.startDate!))[0]
+  const next = firstDated?.startDate ? formatShortDate(firstDated.startDate) : (sessions.find((s) => s.startNote)?.startNote ?? 'Ikke fastsatt')
+
+  // Seats are not counted (ADR 0005), so the badge says only whether there is room.
+  const badge =
+    sessions.length === 0
+      ? {label: 'Nye grupper kommer', class: 'bg-moss text-white', cta: 'Les mer'}
+      : open.length === 0
+        ? // Only our own form takes waitlist signups (ADR 0005); an outside system may not.
+          course.signupUrl
+          ? {label: 'Fullbooket', class: 'bg-clay-light text-clay', cta: 'Les mer'}
+          : {label: 'Fullt – venteliste', class: 'bg-clay-light text-clay', cta: 'Sett meg på venteliste'}
+        : open.length === 1
+          ? {label: 'Ledige plasser', class: 'bg-sage text-white', cta: 'Meld deg på'}
+          : {label: `${capitalize(numberWord(open.length))} grupper med ledige plasser`, class: 'bg-sage text-white', cta: 'Velg gruppe'}
+
+  return {
+    ...course,
+    href,
+    sessions,
+    badge,
+    cta: badge.cta,
+    next,
+    meta: [course.duration, course.price != null && `${course.price.toLocaleString('nb-NO')} kr`].filter(Boolean).join(' · '),
+    summary: excerpt(course.summary, 160),
+  }
+})
+
+// The next groups to start, across all courses: dated, not full, soonest first.
+const nextStarts = courseCards
+  .flatMap((course) =>
+    course.sessions
+      .filter((s) => s.startDate && !s.fullyBooked)
+      .map((s) => ({course: course.title, startDate: s.startDate!, key: s._key, slug: course.slug, schedule: s.schedule, instructor: s.instructor})),
+  )
+  .sort((a, b) => a.startDate.localeCompare(b.startDate))
+  .slice(0, 4)
+  .map((s, i) => {
+    const days = daysBetween(today, s.startDate)
+    return {
+      course: s.course,
+      date: formatLongDate(s.startDate),
+      tile: dateTile(s.startDate),
+      // A start this far ahead would read as this year's without it.
+      year: days > 300 ? s.startDate.slice(0, 4) : null,
+      when: [s.schedule, s.instructor && firstName(s.instructor)].filter(Boolean).join(' · '),
+      // Opens the top of the course, with the group chosen in its form.
+      href: `/kurs?gruppe=${encodeURIComponent(s.key)}${s.slug ? `#${s.slug}` : ''}`,
+      // Only the first, and only when it is close, is called out.
+      soon: i === 0 && days < 14 ? (days === 0 ? 'Starter i dag' : days === 1 ? 'Starter i morgen' : `Starter om ${days} dager`) : null,
+    }
+  })
 
 const checkIcon = 'M20 6 9 17l-5-5'
 ---
@@ -142,68 +194,79 @@ const checkIcon = 'M20 6 9 17l-5-5'
   {
     courseCards.length > 0 && (
       <section class="bg-surface" aria-labelledby="courses-heading">
-        <div class="container-page grid gap-10 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12 lg:py-22">
-          <div>
-            <span class="mb-5 block h-1 w-12 rounded-full bg-sage" aria-hidden="true" />
-            <h2 id="courses-heading" class="mb-4">Kurs og gruppetrening</h2>
-            {page?.coursesIntro && <p class="mb-4 text-ink-soft">{page.coursesIntro}</p>}
+        <div class="container-page flex flex-col gap-10 py-16 lg:py-22">
+          <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+            <div class="max-w-2xl">
+              <span class="mb-5 block h-1 w-12 rounded-full bg-sage" aria-hidden="true" />
+              <h2 id="courses-heading" class="mb-3">
+                Kurs og gruppetrening
+              </h2>
+              {page?.coursesIntro && <p class="text-ink-soft">{page.coursesIntro}</p>}
+            </div>
             <a href="/kurs" class="arrow-link">
-              Se alle kurs <span aria-hidden="true">→</span>
+              Se alle kurs{courseCards.length > 1 && ` (${courseCards.length})`} <span aria-hidden="true">→</span>
             </a>
           </div>
-          <div class="grid gap-5">
-            {courseCards.map((course) => {
-              const signupUrl = stegaClean(course.signupUrl ?? '')
-              return (
-                <article class="rounded-card bg-white p-6 sm:p-9" aria-labelledby={`course-${course._id}`}>
-                  <div class="mb-2 flex flex-wrap items-baseline justify-between gap-3">
-                    <h3 id={`course-${course._id}`} class="text-[1.75rem] font-bold">
-                      {course.title}
-                    </h3>
-                    {(course.duration || course.price != null) && (
-                      <p class="font-semibold text-moss">
-                        {[course.duration, course.price != null && `${course.price.toLocaleString('nb-NO')} kr`].filter(Boolean).join(' · ')}
-                      </p>
-                    )}
-                  </div>
-                  {course.excerpt && <p class="mb-6 text-ink-soft">{excerpt(course.excerpt, 180)}</p>}
-                  {course.sessions.length > 0 ? (
-                    <ul class="grid gap-3">
-                      {course.sessions.map((s) => (
-                        <li class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border px-5 py-4">
-                          <div>
-                            <p class="font-semibold text-moss">
-                              {[s.schedule, s.instructor && `med ${firstName(s.instructor)}`].filter(Boolean).join(' · ')}
-                            </p>
-                            <p class="text-[0.9375rem] text-muted">
-                              {s.startDate ? `Oppstart ${formatLongDate(s.startDate)}` : s.startNote}
-                            </p>
-                          </div>
-                          {s.fullyBooked ? (
-                            <span class="rounded-full bg-surface px-3 py-1 text-sm font-semibold text-moss">Fullbooket</span>
-                          ) : (
-                            signupUrl && (
-                              <a href={signupUrl} target="_blank" rel="noopener" class="btn bg-moss text-white hover:bg-moss-dark">
-                                Meld deg på<span class="sr-only"> {course.title} (åpnes i ny fane)</span>
-                              </a>
-                            )
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p class="text-ink-soft">Nye grupper kommer. Ta kontakt hvis du vil stå på venteliste.</p>
-                  )}
-                  <p class="mt-5">
-                    <a href={course.slug ? `/kurs#${course.slug}` : '/kurs'} class="arrow-link">
-                      Les mer og meld deg på<span class="sr-only"> {course.title}</span>
-                      <span aria-hidden="true">→</span>
+
+          {
+            nextStarts.length > 0 && (
+              <div class="flex flex-col gap-5 rounded-card bg-white p-6 sm:px-8 sm:py-7">
+                <h3 class="text-[1.375rem] font-bold">Neste oppstarter</h3>
+                <ol class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15.5rem),1fr))] gap-3.5">
+                  {nextStarts.map((s) => (
+                    <li class="relative flex items-center gap-3.5 rounded-2xl border border-border p-3.5 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-moss">
+                      <span
+                        class:list={[
+                          'flex h-16 w-15 flex-none flex-col items-center justify-center rounded-xl leading-none',
+                          s.soon ? 'bg-sage text-white' : 'bg-surface text-moss',
+                        ]}
+                        aria-hidden="true"
+                      >
+                        <span class="font-heading text-[1.625rem] font-bold">{s.tile.day}</span>
+                        <span class="mt-1 text-xs font-semibold tracking-[0.06em] uppercase">{s.tile.month}</span>
+                        {s.year && <span class="mt-0.5 text-[0.6875rem] font-semibold">{s.year}</span>}
+                      </span>
+                      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <a href={s.href} class="leading-snug font-semibold text-moss no-underline after:absolute after:inset-0 focus-visible:outline-none">
+                          {s.course}
+                          <span class="sr-only">, oppstart {s.date}</span>
+                        </a>
+                        {s.when && <span class="text-sm leading-snug text-muted">{s.when}</span>}
+                        {s.soon && <span class="text-[0.8125rem] font-semibold text-clay">{s.soon}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )
+          }
+
+          <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-5">
+            {courseCards.map((c) => (
+              <li class="relative flex flex-col overflow-hidden rounded-card bg-white has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-moss">
+                <div class="flex min-h-20 items-start bg-sage-light px-6 py-5 sm:px-7">
+                  <span class:list={['rounded-full px-3 py-1 text-[0.8125rem] font-semibold', c.badge.class]}>{c.badge.label}</span>
+                </div>
+                <div class="flex flex-1 flex-col gap-2.5 px-6 pt-5 pb-6 sm:px-7">
+                  <h3 class="text-[1.625rem] leading-tight font-bold">
+                    <a href={c.href} class="no-underline after:absolute after:inset-0 focus-visible:outline-none">
+                      {c.title}
                     </a>
+                  </h3>
+                  {c.meta && <p class="text-[0.9375rem] font-semibold text-ink-soft">{c.meta}</p>}
+                  {c.summary && <p class="max-w-prose flex-1 text-ink-soft">{c.summary}</p>}
+                  <p class="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-[0.9375rem]">
+                    <span>
+                      <span class="text-muted">Neste oppstart:</span> <span class="font-semibold">{c.next}</span>
+                    </span>
+                    <span class="font-semibold text-moss" aria-hidden="true">
+                      {c.cta} →
+                    </span>
                   </p>
-                </article>
-              )
-            })}
-          </div>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
     )

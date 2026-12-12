@@ -23,6 +23,8 @@ Rules every change to the site follows. The reasons behind the bigger choices ar
   | surface | `#e6e7e1` | Intro sections, course section |
   | border | `#d7d9cf` | Cards and rows |
   | border-strong | `#858a76` | Borders that identify a control (3:1) |
+  | sage-light | `#c9d1b6` | Top band on course cards |
+  | clay / clay-light | `#7f3f21` / `#f4e6df` | Course urgency: «Fullt – venteliste», «Starter om …» |
   | logo | `#152248` | The logo keeps its own navy |
 
 - Fonts: Asap 500/600/700 for headings and Inter 400/500/600 for body text. They are self-hosted with a Latin subset that includes æøå, and are never loaded from Google's CDN (ADR 0003).

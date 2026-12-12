@@ -262,6 +262,14 @@ export const course = defineType({
         }),
       ],
     }),
+    defineField({
+      name: 'summary',
+      title: 'Kort beskrivelse',
+      description: 'Én eller to setninger til kortet på forsiden. Står den tom, brukes starten av beskrivelsen.',
+      type: 'text',
+      rows: 2,
+      validation: (r) => r.max(160).warning('Hold den under 160 tegn, så kortet ikke blir for langt.'),
+    }),
     defineField({name: 'body', title: 'Beskrivelse', type: 'blockContent'}),
     defineField({
       name: 'signupEmail',
