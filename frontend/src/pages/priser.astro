@@ -96,7 +96,7 @@ function who(practitioners: {name: string}[] | null | undefined) {
   </section>
 
   <section class="container-page pb-16 lg:pb-24" aria-label="Praktisk informasjon">
-    <div class="grid gap-8 rounded-card bg-surface p-7 sm:p-10 md:grid-cols-3">
+    <div class="rounded-card bg-surface p-7 sm:p-10">
       {
         settings?.cancellationPolicy && (
           <div>
@@ -115,8 +115,8 @@ function who(practitioners: {name: string}[] | null | undefined) {
       }
       {(phone || email) && (
       <div>
-        <h2 class="mb-2 text-h3 font-bold">Spørsmål om pris?</h2>
-        <p class="text-ink-soft">
+        <h2 class="mb-2 text-h3 font-bold">Har du spørsmål?</h2>
+        <p class="text-ink-soft text-balance">
           {phone && <>Ring <a href={telHref(phone)} class="font-semibold">{formatPhone(phone)}</a></>}
           {phone && email && ' eller send e-post til '}
           {!phone && email && 'Send e-post til '}
